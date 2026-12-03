@@ -1,4 +1,5 @@
 import { Link, Stack } from 'expo-router';
+import { View } from 'react-native';
 
 import { FontSize, Spacing } from '@/constants/theme';
 import { useHeaderOptions } from '@/hooks/use-header-options';
@@ -8,6 +9,13 @@ export default function LibraryLayout() {
   const headerOptions = useHeaderOptions();
   const theme = useTheme();
 
+  const linkStyle = {
+    color: theme.primary,
+    fontSize: FontSize.body,
+    fontWeight: '600' as const,
+    paddingVertical: Spacing.sm,
+  };
+
   return (
     <Stack screenOptions={headerOptions}>
       <Stack.Screen
@@ -15,18 +23,21 @@ export default function LibraryLayout() {
         options={{
           title: 'MyShelf',
           headerRight: () => (
-            <Link
-              href="/about"
+            <View
               style={{
-                color: theme.primary,
-                fontSize: FontSize.body,
-                fontWeight: '600',
-                paddingHorizontal: Spacing.md,
-                paddingVertical: Spacing.sm,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: Spacing.md,
               }}
             >
-              About
-            </Link>
+              <Link href="/about" style={linkStyle}>
+                About
+              </Link>
+
+              <Link href="/new-book" style={linkStyle}>
+                Add
+              </Link>
+            </View>
           ),
         }}
       />

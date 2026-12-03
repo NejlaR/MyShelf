@@ -8,7 +8,7 @@ Root Stack
     stats - Stats tab, own Stack
       index - Reading statistics
   about - About MyShelf
-  new-book - Add Book modal (added in Task 6)
+  new-book - Add Book modal
   +not-found - Unknown address
 */
 
@@ -62,6 +62,14 @@ export default function RootLayout() {
         <Stack.Screen
           name="about"
           options={{ title: 'About MyShelf' }}
+        />
+
+        <Stack.Screen
+          name="new-book"
+          options={{
+            title: 'Add Book',
+            presentation: 'modal',
+          }}
         />
       </Stack>
     </ThemeProvider>
