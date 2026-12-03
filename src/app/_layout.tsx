@@ -1,3 +1,17 @@
+/*
+Navigation tree:
+Root Stack
+  (tabs)
+    (library) - Library tab, own Stack
+      index - Book list
+      book/[id] - Book details
+    stats - Stats tab, own Stack
+      index - Reading statistics
+  about - About MyShelf
+  new-book - Add Book modal
+  +not-found - Unknown address
+*/
+
 import {
   DarkTheme,
   DefaultTheme,
