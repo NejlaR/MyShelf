@@ -5,6 +5,10 @@ import { FontSize, Spacing } from '@/constants/theme';
 import { useHeaderOptions } from '@/hooks/use-header-options';
 import { useTheme } from '@/hooks/use-theme';
 
+export const unstable_settings = {
+  initialRouteName: 'index',
+};
+
 export default function LibraryLayout() {
   const headerOptions = useHeaderOptions();
   const theme = useTheme();
