@@ -8,14 +8,13 @@ Root Stack
     stats - Stats tab, own Stack
       index - Reading statistics
   about - About MyShelf
-  new-book - Add Book modal
+  new-book - Add Book modal (added in Task 6)
   +not-found - Unknown address
 */
 
 import {
   DarkTheme,
   DefaultTheme,
-  Link,
   Stack,
   ThemeProvider,
 } from 'expo-router';
@@ -24,7 +23,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useColorScheme } from 'react-native';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import { FontSize, Spacing } from '@/constants/theme';
+import { useHeaderOptions } from '@/hooks/use-header-options';
 import { useTheme } from '@/hooks/use-theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -32,6 +31,7 @@ SplashScreen.preventAutoHideAsync();
 export default function RootLayout() {
   const colorScheme = useColorScheme();
   const theme = useTheme();
+  const headerOptions = useHeaderOptions();
   const isDark = colorScheme === 'dark';
   const baseTheme = isDark ? DarkTheme : DefaultTheme;
 
@@ -53,49 +53,15 @@ export default function RootLayout() {
       <StatusBar style={isDark ? 'light' : 'dark'} />
       <AnimatedSplashOverlay />
 
-      <Stack
-        screenOptions={{
-          headerStyle: {
-            backgroundColor: theme.background,
-          },
-          headerTintColor: theme.text,
-          headerShadowVisible: false,
-          contentStyle: {
-            backgroundColor: theme.background,
-          },
-        }}
-      >
+      <Stack screenOptions={headerOptions}>
         <Stack.Screen
-          name="index"
-          options={{
-            title: 'MyShelf',
-            headerRight: () => (
-              <Link
-                href="/about"
-                style={{
-                  color: theme.primary,
-                  fontSize: FontSize.body,
-                  fontWeight: '600',
-                  paddingHorizontal: Spacing.md,
-                  paddingVertical: Spacing.sm,
-                }}
-              >
-                About
-              </Link>
-            ),
-          }}
+          name="(tabs)"
+          options={{ headerShown: false }}
         />
 
         <Stack.Screen
           name="about"
-          options={{
-            title: 'About MyShelf',
-          }}
-        />
-
-        <Stack.Screen
-          name="book/[id]"
-          options={{ title: '' }}
+          options={{ title: 'About MyShelf' }}
         />
       </Stack>
     </ThemeProvider>
