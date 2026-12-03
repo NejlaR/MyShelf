@@ -1,17 +1,105 @@
-import { StyleSheet, Text } from 'react-native';
+import { Link } from 'expo-router';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { ShelfScreen } from '@/components/shelf-screen';
-import { FontSize } from '@/constants/theme';
+import { FontSize, Radius, Spacing } from '@/constants/theme';
+import { books } from '@/data/books';
 import { useTheme } from '@/hooks/use-theme';
 
 export default function StatsScreen() {
   const theme = useTheme();
 
+  const reading = books.filter(
+    (book) => book.status === 'Currently Reading'
+  ).length;
+
+  const finished = books.filter(
+    (book) => book.status === 'Finished'
+  ).length;
+
+  const totalPages = books.reduce(
+    (total, book) => total + book.pages,
+    0
+  );
+
+  const longest = [...books].sort(
+    (a, b) => b.pages - a.pages
+  )[0];
+
+  const statistics = [
+    { label: 'Total Books', value: books.length },
+    { label: 'Currently Reading', value: reading },
+    { label: 'Finished', value: finished },
+    { label: 'Pages in Collection', value: totalPages },
+  ];
+
   return (
     <ShelfScreen>
       <Text style={[styles.title, { color: theme.text }]}>
-        Reading Statistics
+        Your Reading Overview
       </Text>
+
+      <Text style={[styles.note, { color: theme.muted }]}>
+        Statistics from the sample book collection.
+      </Text>
+
+      <View style={styles.grid}>
+        {statistics.map((item) => (
+          <View
+            key={item.label}
+            style={[
+              styles.card,
+              {
+                backgroundColor: theme.card,
+                borderColor: theme.border,
+              },
+            ]}
+          >
+            <Text style={[styles.number, { color: theme.primary }]}>
+              {item.value}
+            </Text>
+
+            <Text style={[styles.label, { color: theme.muted }]}>
+              {item.label}
+            </Text>
+          </View>
+        ))}
+      </View>
+
+      {longest && (
+        <View
+          style={[
+            styles.longest,
+            {
+              backgroundColor: theme.card,
+              borderColor: theme.border,
+            },
+          ]}
+        >
+          <Text style={[styles.sectionTitle, { color: theme.text }]}>
+            Longest Book
+          </Text>
+
+          <Text style={[styles.bookTitle, { color: theme.text }]}>
+            {longest.title}
+          </Text>
+
+          <Text style={[styles.label, { color: theme.muted }]}>
+            {longest.pages} pages
+          </Text>
+
+          <Link
+            href={{
+              pathname: '/book/[id]',
+              params: { id: longest.id },
+            }}
+            withAnchor
+            style={[styles.link, { color: theme.primary }]}
+          >
+            Open Book Details
+          </Link>
+        </View>
+      )}
     </ShelfScreen>
   );
 }
@@ -20,5 +108,53 @@ const styles = StyleSheet.create({
   title: {
     fontSize: FontSize.hero,
     fontWeight: '700',
+  },
+  note: {
+    fontSize: FontSize.body,
+    marginTop: Spacing.sm,
+    marginBottom: Spacing.lg,
+  },
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing.md,
+  },
+  card: {
+    flexGrow: 1,
+    flexBasis: 140,
+    padding: Spacing.md,
+    borderWidth: 1,
+    borderRadius: Radius.md,
+    alignItems: 'center',
+    gap: Spacing.sm,
+  },
+  number: {
+    fontSize: FontSize.hero,
+    fontWeight: '700',
+  },
+  label: {
+    fontSize: FontSize.body,
+    textAlign: 'center',
+  },
+  longest: {
+    marginTop: Spacing.lg,
+    padding: Spacing.lg,
+    borderWidth: 1,
+    borderRadius: Radius.md,
+    gap: Spacing.md,
+    marginBottom: Spacing.lg,
+  },
+  sectionTitle: {
+    fontSize: FontSize.title,
+    fontWeight: '600',
+  },
+  bookTitle: {
+    fontSize: FontSize.title,
+    fontWeight: '700',
+  },
+  link: {
+    fontSize: FontSize.body,
+    fontWeight: '600',
+    paddingVertical: Spacing.sm,
   },
 });
