@@ -1,16 +1,21 @@
 import { NativeTabs } from 'expo-router/native-tabs';
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 
 import { useTheme } from '@/hooks/use-theme';
 
+const subscribe = () => () => {};
+const clientSnapshot = () => true;
+const serverSnapshot = () => false;
+
 export default function TabsLayout() {
   const theme = useTheme();
-  const [mounted, setMounted] = useState(false);
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = useSyncExternalStore(
+    subscribe,
+    clientSnapshot,
+    serverSnapshot
+  );
 
   if (Platform.OS === 'web' && !mounted) {
     return null;

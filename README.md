@@ -1,191 +1,246 @@
 # MyShelf
 
-MyShelf is a personal book library built with React Native, Expo SDK 58 and TypeScript.
+MyShelf is a personal book library and reading tracker built with React Native, Expo SDK 58 and TypeScript.
 
-Users can view books, reading statuses and book details. The current version uses mock data.
+The current version uses five sample books. Users can browse books, filter and sort the collection, view book details and check reading statistics.
 
-## Run
+## Run the App
 
 ```sh
 npm install
 npm start
 ```
 
-Open the QR code in a compatible Expo Go version.
+Scan the QR code with a compatible Expo Go version. Connect the phone and computer to the same Wi-Fi network.
 
-To open the app in a browser, press `w` in the Expo terminal.
+To open the web version, press `w` in the Expo terminal.
 
 If PowerShell blocks npm, use:
 
 ```sh
+npm.cmd install
 npm.cmd start
 ```
 
-## Week 4 — First Screens
+## Week 4 - First Screens
 
 - Five sample books with a shared TypeScript type.
-- Reusable book cards with images, titles and authors.
-- Press feedback and book ID logging.
-- Reusable details component that receives a book through props.
-- Book data inspected in React Native DevTools.
+- Reusable book cards with cover images, titles and authors.
+- Reusable book details component.
 
-## Week 5 — Theme and Layout
+## Week 5 - Theme and Layout
 
-- Shared light and dark colours.
+- Shared light and dark colour themes.
 - Automatic theme selection based on the device setting.
 - Shared spacing, font sizes and corner radii.
-- Theme colours applied to screens, cards and navigation.
-- Status bar icons adapt to light and dark mode.
-- Book cards with 16:9 images and reading-status badges.
-- Summary statistics calculated from book data.
-- One column below 600, two from 600 and three from 900.
+- Themed screens, cards, headers and status bar.
+- Responsive layout: one column below 600, two from 600 and three from 900.
 - Book details centred with a maximum width of 600.
 - Safe area support and scrollable content.
 
-## Week 6 — Main List Screen
+## Week 6 - Main List Screen
 
 - FlatList with a scrolling header and summary statistics.
-- Responsive columns using numColumns.
 - Empty, loading and error states.
-- Retry button after a loading error.
-- Pull-to-refresh while existing books remain visible.
-- Reading-status filters with specific empty messages.
-- Long-press deletion with Cancel and Delete confirmation.
+- Retry button and pull-to-refresh.
+- Filters for Currently Reading, Want to Read and Finished.
+- Long-press deletion with confirmation.
 - Default, Newest and Longest sorting.
-- Newest shows the most recently added books first.
-- Longest shows books with the highest page count first.
 - Sorting uses a copy and preserves the original order.
-- Temporarily tested scrolling with 200 items on a phone.
 
-Normal operation uses five sample books.
-
-Dates added and page counts are sample values used to demonstrate sorting.
-
-Deletion only changes local component state. Pull-to-refresh or reloading restores the sample books.
-
-The Add Book control is a static preview. Adding, editing and saving books will be implemented in later milestones.
-
-## Week 7 — List-to-Detail Navigation
+## Week 7 - List-to-Detail Navigation
 
 - About screen linked from the home header.
-- Themed Stack navigation.
 - Dynamic book details route: `/book/[id]`.
 - Tap a book card to open its details.
 - Book title displayed in the navigation header.
-- Scrollable cover image, author, status, page count, date and description.
-- Missing book IDs display a "Book not found" message.
-- Unknown paths display a custom "Page not found" screen.
-- Back to the list button also works when details are opened directly.
-- Typed routes checked with TypeScript.
-- Long press still opens the delete confirmation.
+- Scrollable cover, author, status, page count, date and description.
+- Missing IDs display a Book not found message.
+- Unknown paths display a Page not found screen.
+- Back to the list button supports directly opened details.
+- Typed routes enabled.
+
+## Week 8 - Tabs and a Modal
+
+- Library and Stats native tabs with labels and platform icons.
+- Each tab has its own themed Stack.
+- Book details remain inside the Library tab.
+- Switching tabs preserves the Library navigation state.
+- Stats displays book totals, reading statuses and total pages.
+- Stats links to the longest book's details.
+- Add Book modal opens from the Library header.
+- Cancel and Done close the modal.
+- Initial routes prepare the list or tabs beneath directly opened screens.
+- Web tabs render after mounting to avoid the observed hydration warning.
+
+## Navigation Structure
+
+```text
+Root Stack
+├── (tabs)
+│   ├── (library) - Library Stack
+│   │   ├── index
+│   │   └── book/[id]
+│   └── stats - Stats Stack
+│       └── index
+├── about
+├── new-book - Modal
+└── +not-found
+```
+
+Route groups do not change public addresses:
+
+- `/` - Library
+- `/book/1` - Details for book 1
+- `/stats` - Reading statistics
+- `/about` - About MyShelf
+- `/new-book` - Add Book modal
 
 ## Project Structure
 
-- `src/app/index.tsx` — book list, statistics, filters, sorting and deletion.
-- `src/app/explore.tsx` — displays the first sample book's details.
-- `src/types.ts` — shared Book type.
-- `src/components/BookCard.tsx` — reusable interactive book card.
-- `src/components/BookDetails.tsx` — image, title, author, status, date added, page count and description.
-- `src/components/EmptyState.tsx` — empty-list messages.
-- `src/components/FilterChip.tsx` — filter and sort buttons.
-- `src/components/shelf-screen.tsx` — scrollable details screen container.
-- `src/constants/theme.ts` — colours and design scales.
-- `src/hooks/use-theme.ts` — selects light or dark colours.
-- `src/data/books.ts` — five sample books.
-- `src/data/api.ts` — simulated loading and book lookup by ID
-- `docs/` — screenshots.
-- `src/app/_layout.tsx` — themed Stack navigation and headers.
-- `src/app/about.tsx` — app description.
-- `src/app/book/[id].tsx` — dynamic book details and return button.
-- `src/app/+not-found.tsx` — unknown-address screen.
+- `src/app/_layout.tsx` - Root Stack, navigation theme and modal registration.
+- `src/app/(tabs)/_layout.tsx` - Library and Stats native tabs.
+- `src/app/(tabs)/(library)/_layout.tsx` - Library Stack and header links.
+- `src/app/(tabs)/(library)/index.tsx` - Book list, filters, sorting and deletion.
+- `src/app/(tabs)/(library)/book/[id].tsx` - Dynamic book details and return button.
+- `src/app/(tabs)/stats/_layout.tsx` - Stats Stack.
+- `src/app/(tabs)/stats/index.tsx` - Statistics from sample books.
+- `src/app/new-book.tsx` - Add Book modal.
+- `src/app/about.tsx` - App description.
+- `src/app/+not-found.tsx` - Unknown-address screen.
+- `src/types.ts` - Shared Book type.
+- `src/data/books.ts` - Five sample books.
+- `src/data/api.ts` - Simulated loading and book lookup by ID.
+- `src/components/BookCard.tsx` - Reusable interactive book card.
+- `src/components/BookDetails.tsx` - Reusable book details.
+- `src/components/EmptyState.tsx` - Empty-state messages.
+- `src/components/FilterChip.tsx` - Filter and sort buttons.
+- `src/components/shelf-screen.tsx` - Scrollable screen container.
+- `src/constants/theme.ts` - Colours and design scales.
+- `src/hooks/use-theme.ts` - Light and dark theme selection.
+- `src/hooks/use-header-options.ts` - Shared themed header options.
+- `docs/` - Screenshots.
 
 ## Screenshots
 
-### Light mode
+### Library Tab - Week 8
+
+![Library tab](docs/week8-library.jpg)
+
+### Stats Tab - Week 8
+
+![Stats tab](docs/week8-stats.jpg)
+
+### Earlier Light Theme
 
 ![Home in light mode](docs/home-light.png)
 
-### Dark mode
+### Earlier Dark Theme
 
 ![Home in dark mode](docs/home-dark.jpg)
 
+## Current Limitations
+
+- Books are sample data, not stored in a backend.
+- Deletion changes only the Library screen's local state.
+- Refreshing or reloading restores the sample books.
+- Stats uses the original sample collection and does not reflect local deletions.
+- Dates and page counts are sample values.
+- Cover images load from Open Library and require internet access.
+- The header Add link opens a modal preview. The form will be added in Week 9.
+- The bottom Add Book control remains a static preview.
+- Accounts, persistent storage and device image selection are planned for later milestones.
+
 ## Manual Checks
 
-- Switch between light and dark mode while the app is running.
-- Increase the phone's text size and check wrapping and scrolling.
+### List and Theme
+
+- Switch between light and dark mode.
 - Resize the browser to check one, two and three columns.
-- Check that book details stay centred on wide screens.
-- Scroll to the bottom and check that the last item is fully visible.
-- Check each reading-status filter and its selected colour.
-- Check the empty message when a filter has no matching books.
-- Check loading, simulated errors and the retry button.
-- Pull down on the phone to refresh the list.
-- Long-press a book and check both Cancel and Delete.
-- Check that deletion updates the summary statistics.
-- Refresh and check that deleted sample books return.
-- Check Newest, Longest and Default sorting.
-- Check that sorting also works with a reading-status filter.
+- Increase text size and check wrapping.
+- Scroll to the bottom and check content visibility.
+- Check reading-status filters and sorting.
+- Check empty, loading, error and retry states.
+- Pull down on the phone to refresh.
+- Long-press a book and test Cancel and Delete.
 
-The app keeps portrait orientation on the phone. Different widths are tested in the browser.
+### Navigation and Modal
 
-Native deletion dialogs and pull-to-refresh are tested on the phone.
+- Open a book from Library and return to the list.
+- Switch to Stats while details are open, then return to Library.
+- Tap the selected Library tab to return from details to the list.
+- Open the longest book from Stats.
+- Open Add from the Library header.
+- Close the modal with Cancel and Done.
+- On iOS, close the modal by swiping down.
+- Open `/book/1` directly in a new browser tab and return to the list.
+- Open `/new-book` directly and close it to the tabs.
+- Check an unknown book ID and an unknown address.
 
 ## Code Checks
+
+Run these commands from the project folder:
 
 ```sh
 npx tsc --noEmit
 npm run lint
 ```
 
+PowerShell alternatives:
+
+```sh
+npx.cmd tsc --noEmit
+npm.cmd run lint
+```
+
 ## Code Explanation
 
-`StyleSheet.create` defines reusable layout and text styles.
-
-`useTheme` selects colours according to the device's colour scheme.
-
-`useState` stores books, loading status, the selected filter and sort order.
-
-`useEffect` loads the sample books. Its cleanup flag prevents outdated results from updating state.
-
-`useWindowDimensions` determines the number of columns.
-
-`useSyncExternalStore` keeps the initial server and browser layout consistent before adapting to the browser width.
-
-`onLayout` measures the available content width for book cards.
-
-`reduce` calculates summary statistics from the current books.
-
-`filter` selects matching books and removes a deleted book without changing the existing array.
-
-`sort` orders a copied array so the original order remains available.
-
-Newest compares dates stored as YYYY-MM-DD. Longest compares page counts from highest to lowest.
-
-`FlatList` displays the book list, while `ScrollView` keeps book details scrollable.
-
-`SafeAreaView` and safe area insets keep content clear of system bars.
-
-`Alert.alert` asks for confirmation before deleting a book.
-
-The separate `refreshing` state keeps existing books visible during refresh.
-
-Book cover images are loaded from Open Library and require an internet connection.
+- `View` and `Text` build the screen content.
+- `StyleSheet.create` defines reusable styles.
+- `useTheme` selects colours for light or dark mode.
+- `useState` stores local books, filters, sorting and loading state.
+- `useEffect` loads sample books and detects when web tabs have mounted.
+- `FlatList` displays the collection efficiently.
+- `ScrollView` keeps details and other content scrollable.
+- `filter` selects books or removes a book from local state.
+- `reduce` calculates totals.
+- `sort` orders a copied array.
+- `useWindowDimensions` selects the number of columns.
+- `useSyncExternalStore` keeps the initial web layout consistent before adapting to browser width.
+- `onLayout` measures the available width for cards.
+- `SafeAreaView` and safe area insets protect content from system bars.
+- `Alert.alert` asks for confirmation before deletion.
+- `NativeTabs` provides Library and Stats tabs.
+- `Stack` manages screens inside each tab and above the tabs.
+- `Link` and `router.push` open routes.
+- `useLocalSearchParams` reads the book ID from the address.
+- `unstable_settings.initialRouteName` sets the screen beneath a directly opened route.
+- `router.canGoBack` checks whether returning through navigation history is possible.
+- `router.replace('/')` provides a fallback when there is no navigation history.
 
 ## Feature Checklist
 
 - [x] Five sample books with TypeScript types
-- [x] Reusable book cards with press feedback
-- [x] Reusable book details component
+- [x] Reusable book cards and details
 - [x] Light and dark themes
 - [x] Responsive list layout
 - [x] Empty, loading and error states
 - [x] Retry and pull-to-refresh
-- [x] Filter books by reading status
-- [x] Delete books with confirmation
-- [x] Sort books by date added and page count
-- [X] Open book details from the list
-- [ ] Add and edit books
-- [ ] Save data on the device
-- [ ] User login and Supabase storage
-- [ ] Select book cover photos from the device
-- [ ] Android APK build
+- [x] Reading-status filters
+- [x] Local deletion with confirmation
+- [x] Sorting by date added and page count
+- [x] Dynamic list-to-detail navigation
+- [x] About screen
+- [x] Missing-book and unknown-address handling
+- [x] Library and Stats native tabs
+- [x] Separate themed Stack in each tab
+- [x] Reading statistics from sample data
+- [x] Link from Stats to book details
+- [x] Add Book modal with Cancel and Done
+- [x] Initial routes for direct links
+- [ ] Add and edit books with validation
+- [ ] Shared state with Context or Zustand
+- [ ] Local persistence
+- [ ] Supabase login and book storage
+- [ ] Select cover images from the device
+- [ ] Android APK with app icon and splash screen
