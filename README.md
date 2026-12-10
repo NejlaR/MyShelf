@@ -73,6 +73,23 @@ npm.cmd start
 - Initial routes prepare the list or tabs beneath directly opened screens.
 - Web tabs render after mounting to avoid the observed hydration warning.
 
+## Week 9 - Create and Edit Forms
+
+### Book Form Plan
+
+| Field | Input | Keyboard | Validation |
+| --- | --- | --- | --- |
+| Title | Text | Default | Required; cannot contain only spaces |
+| Author | Text | Default | Required; cannot contain only spaces |
+| Pages | Number | Decimal pad | Required; must be a positive whole number |
+| Reading status | Choice chips | None | Select Currently Reading, Want to Read or Finished |
+| Add description | Switch | None | Off by default; shows the description field when enabled |
+| Description | Multiline text | Default | Optional; hidden when the switch is off |
+
+The ID and date added are generated automatically.
+The cover uses a default image until device image selection is implemented.
+The same form will be used to create and edit books.
+
 ## Navigation Structure
 
 ```text
