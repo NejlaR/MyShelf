@@ -1,4 +1,5 @@
 import { Stack, useRouter } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import FormField from '@/components/FormField';
@@ -6,9 +7,33 @@ import { ShelfScreen } from '@/components/shelf-screen';
 import { FontSize, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
+type BookFormValues = {
+  title: string;
+  author: string;
+  pages: string;
+  description: string;
+};
+
 export default function NewBookScreen() {
   const router = useRouter();
   const theme = useTheme();
+
+  const [values, setValues] = useState<BookFormValues>({
+    title: '',
+    author: '',
+    pages: '',
+    description: '',
+  });
+
+  function setField<K extends keyof BookFormValues>(
+    key: K,
+    value: BookFormValues[K]
+  ) {
+    setValues((current) => ({
+      ...current,
+      [key]: value,
+    }));
+  }
 
   function closeModal() {
     if (router.canGoBack()) {
@@ -16,6 +41,10 @@ export default function NewBookScreen() {
     } else {
       router.replace('/');
     }
+  }
+
+  function save() {
+    console.log('Book form values:', values);
   }
 
   return (
@@ -48,16 +77,35 @@ export default function NewBookScreen() {
           <FormField
             label="Title"
             placeholder="Enter book title"
+            value={values.title}
+            onChangeText={(text) => setField('title', text)}
           />
 
           <FormField
             label="Author"
             placeholder="Enter author name"
-            error="Author is required."
+            value={values.author}
+            onChangeText={(text) => setField('author', text)}
+          />
+
+          <FormField
+            label="Pages"
+            placeholder="Enter page count"
+            value={values.pages}
+            onChangeText={(text) => setField('pages', text)}
+          />
+
+          <FormField
+            label="Description"
+            placeholder="Write a short description"
+            value={values.description}
+            onChangeText={(text) => setField('description', text)}
+            multiline
+            style={styles.description}
           />
 
           <Pressable
-            onPress={closeModal}
+            onPress={save}
             accessibilityRole="button"
             style={({ pressed }) => [
               styles.button,
@@ -68,7 +116,7 @@ export default function NewBookScreen() {
             <Text
               style={[styles.buttonText, { color: theme.onPrimary }]}
             >
-              Done
+              Save
             </Text>
           </Pressable>
         </View>
@@ -84,6 +132,10 @@ const styles = StyleSheet.create({
   title: {
     fontSize: FontSize.hero,
     fontWeight: '700',
+  },
+  description: {
+    minHeight: 100,
+    textAlignVertical: 'top',
   },
   cancel: {
     paddingVertical: Spacing.sm,
