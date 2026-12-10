@@ -1,6 +1,7 @@
 import { Stack, useRouter } from 'expo-router';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import FormField from '@/components/FormField';
 import { ShelfScreen } from '@/components/shelf-screen';
 import { FontSize, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -28,7 +29,9 @@ export default function NewBookScreen() {
               accessibilityRole="button"
               style={styles.cancel}
             >
-              <Text style={[styles.cancelText, { color: theme.primary }]}>
+              <Text
+                style={[styles.cancelText, { color: theme.primary }]}
+              >
                 Cancel
               </Text>
             </Pressable>
@@ -37,43 +40,50 @@ export default function NewBookScreen() {
       />
 
       <ShelfScreen>
-        <Text style={[styles.title, { color: theme.text }]}>
-          Add a New Book
-        </Text>
-
-        <Text style={[styles.description, { color: theme.muted }]}>
-          The book form will be added in Week 9.
-          For now, this screen demonstrates a modal.
-        </Text>
-
-        <Pressable
-          onPress={closeModal}
-          accessibilityRole="button"
-          style={({ pressed }) => [
-            styles.button,
-            { backgroundColor: theme.primary },
-            pressed && styles.pressed,
-          ]}
-        >
-          <Text style={[styles.buttonText, { color: theme.onPrimary }]}>
-            Done
+        <View style={styles.content}>
+          <Text style={[styles.title, { color: theme.text }]}>
+            Add a New Book
           </Text>
-        </Pressable>
+
+          <FormField
+            label="Title"
+            placeholder="Enter book title"
+          />
+
+          <FormField
+            label="Author"
+            placeholder="Enter author name"
+            error="Author is required."
+          />
+
+          <Pressable
+            onPress={closeModal}
+            accessibilityRole="button"
+            style={({ pressed }) => [
+              styles.button,
+              { backgroundColor: theme.primary },
+              pressed && styles.pressed,
+            ]}
+          >
+            <Text
+              style={[styles.buttonText, { color: theme.onPrimary }]}
+            >
+              Done
+            </Text>
+          </Pressable>
+        </View>
       </ShelfScreen>
     </>
   );
 }
 
 const styles = StyleSheet.create({
+  content: {
+    gap: Spacing.lg,
+  },
   title: {
     fontSize: FontSize.hero,
     fontWeight: '700',
-  },
-  description: {
-    fontSize: FontSize.body,
-    lineHeight: 26,
-    marginTop: Spacing.md,
-    marginBottom: Spacing.lg,
   },
   cancel: {
     paddingVertical: Spacing.sm,
