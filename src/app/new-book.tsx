@@ -16,15 +16,10 @@ import { ShelfScreen } from '@/components/shelf-screen';
 import { FontSize, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { Book } from '@/types';
-
-type BookFormValues = {
-  title: string;
-  author: string;
-  pages: string;
-  status: Book['status'] | '';
-  addDescription: boolean;
-  description: string;
-};
+import {
+  validateBook,
+  type BookFormValues,
+} from '@/utils/validate-book';
 
 const statuses: Book['status'][] = [
   'Currently Reading',
@@ -40,6 +35,8 @@ export default function NewBookScreen() {
   const descriptionRef = useRef<TextInputInstance>(null);
   const pagesRef = useRef<TextInputInstance>(null);
 
+  const [submitted, setSubmitted] = useState(false);
+
   const [values, setValues] = useState<BookFormValues>({
     title: '',
     author: '',
@@ -48,6 +45,8 @@ export default function NewBookScreen() {
     addDescription: false,
     description: '',
   });
+
+  const errors = validateBook(values);
 
   function setField<K extends keyof BookFormValues>(
     key: K,
@@ -68,8 +67,23 @@ export default function NewBookScreen() {
   }
 
   function save() {
+    setSubmitted(true);
+
+    if (Object.keys(errors).length > 0) {
+      return;
+    }
+
     Keyboard.dismiss();
-    console.log('Book form values:', values);
+
+    console.log('Valid book form:', {
+      title: values.title.trim(),
+      author: values.author.trim(),
+      pages: Number(values.pages.trim().replace(',', '.')),
+      status: values.status,
+      description: values.addDescription
+        ? values.description.trim()
+        : '',
+    });
   }
 
   return (
@@ -104,6 +118,7 @@ export default function NewBookScreen() {
             placeholder="Enter book title"
             value={values.title}
             onChangeText={(text) => setField('title', text)}
+            error={submitted ? errors.title : undefined}
             keyboardType="default"
             autoCapitalize="words"
             returnKeyType="next"
@@ -117,6 +132,7 @@ export default function NewBookScreen() {
             placeholder="Enter author name"
             value={values.author}
             onChangeText={(text) => setField('author', text)}
+            error={submitted ? errors.author : undefined}
             keyboardType="default"
             autoCapitalize="words"
             autoCorrect={false}
@@ -146,6 +162,15 @@ export default function NewBookScreen() {
                 />
               ))}
             </View>
+
+            {submitted && errors.status ? (
+              <Text
+                accessibilityLiveRegion="polite"
+                style={[styles.error, { color: theme.danger }]}
+              >
+                {errors.status}
+              </Text>
+            ) : null}
           </View>
 
           <View style={styles.switchRow}>
@@ -189,6 +214,7 @@ export default function NewBookScreen() {
             placeholder="Enter page count"
             value={values.pages}
             onChangeText={(text) => setField('pages', text)}
+            error={submitted ? errors.pages : undefined}
             keyboardType="decimal-pad"
             autoCapitalize="none"
             autoCorrect={false}
@@ -246,6 +272,9 @@ const styles = StyleSheet.create({
   description: {
     minHeight: 100,
     textAlignVertical: 'top',
+  },
+  error: {
+    fontSize: FontSize.small,
   },
   cancel: {
     paddingVertical: Spacing.sm,
