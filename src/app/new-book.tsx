@@ -1,6 +1,13 @@
 import { Stack, useRouter } from 'expo-router';
-import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useRef, useState } from 'react';
+import {
+  Keyboard,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type TextInputInstance,
+} from 'react-native';
 
 import FormField from '@/components/FormField';
 import { ShelfScreen } from '@/components/shelf-screen';
@@ -17,6 +24,10 @@ type BookFormValues = {
 export default function NewBookScreen() {
   const router = useRouter();
   const theme = useTheme();
+
+  const authorRef = useRef<TextInputInstance>(null);
+  const descriptionRef = useRef<TextInputInstance>(null);
+  const pagesRef = useRef<TextInputInstance>(null);
 
   const [values, setValues] = useState<BookFormValues>({
     title: '',
@@ -44,6 +55,7 @@ export default function NewBookScreen() {
   }
 
   function save() {
+    Keyboard.dismiss();
     console.log('Book form values:', values);
   }
 
@@ -79,29 +91,53 @@ export default function NewBookScreen() {
             placeholder="Enter book title"
             value={values.title}
             onChangeText={(text) => setField('title', text)}
+            keyboardType="default"
+            autoCapitalize="words"
+            returnKeyType="next"
+            submitBehavior="submit"
+            onSubmitEditing={() => authorRef.current?.focus()}
           />
 
           <FormField
+            ref={authorRef}
             label="Author"
             placeholder="Enter author name"
             value={values.author}
             onChangeText={(text) => setField('author', text)}
+            keyboardType="default"
+            autoCapitalize="words"
+            autoCorrect={false}
+            returnKeyType="next"
+            submitBehavior="submit"
+            onSubmitEditing={() => descriptionRef.current?.focus()}
           />
 
           <FormField
-            label="Pages"
-            placeholder="Enter page count"
-            value={values.pages}
-            onChangeText={(text) => setField('pages', text)}
-          />
-
-          <FormField
+            ref={descriptionRef}
             label="Description"
             placeholder="Write a short description"
             value={values.description}
             onChangeText={(text) => setField('description', text)}
+            keyboardType="default"
+            autoCapitalize="sentences"
+            returnKeyType="next"
+            submitBehavior="submit"
+            onSubmitEditing={() => pagesRef.current?.focus()}
             multiline
             style={styles.description}
+          />
+
+          <FormField
+            ref={pagesRef}
+            label="Pages"
+            placeholder="Enter page count"
+            value={values.pages}
+            onChangeText={(text) => setField('pages', text)}
+            keyboardType="decimal-pad"
+            autoCapitalize="none"
+            autoCorrect={false}
+            returnKeyType="done"
+            onSubmitEditing={save}
           />
 
           <Pressable
