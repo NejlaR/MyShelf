@@ -1,5 +1,9 @@
-import { useRouter } from 'expo-router';
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import {
+  useCallback,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -50,7 +54,9 @@ export default function MyShelfScreen() {
   const { width } = useWindowDimensions();
 
   const [books, setBooks] = useState<Book[]>([]);
-  const [status, setStatus] = useState<'loading' | 'error' | 'ready'>('loading');
+  const [status, setStatus] = useState<
+    'loading' | 'error' | 'ready'
+  >('loading');
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
@@ -64,32 +70,38 @@ export default function MyShelfScreen() {
     serverSnapshot
   );
 
-  useEffect(() => {
+  useFocusEffect(
+  useCallback(() => {
     let ignore = false;
 
-    async function load() {
-      try {
-        const result = await fetchBooks();
+    if (attempt > 0) {
+      setStatus('loading');
+    };
 
-        if (!ignore) {
-          setBooks(result);
-          setError('');
-          setStatus('ready');
-        }
-      } catch {
-        if (!ignore) {
-          setError('Could not load books');
-          setStatus('error');
+      async function load() {
+        try {
+          const result = await fetchBooks();
+
+          if (!ignore) {
+            setBooks(result);
+            setError('');
+            setStatus('ready');
+          }
+        } catch {
+          if (!ignore) {
+            setError('Could not load books');
+            setStatus('error');
+          }
         }
       }
-    }
 
-    void load();
+      void load();
 
-    return () => {
-      ignore = true;
-    };
-  }, [attempt]);
+      return () => {
+        ignore = true;
+      };
+    }, [attempt])
+  );
 
   function retry() {
     setStatus('loading');
@@ -143,8 +155,10 @@ export default function MyShelfScreen() {
   const totals = books.reduce(
     (sum, book) => ({
       total: sum.total + 1,
-      reading: sum.reading + (book.status === 'Currently Reading' ? 1 : 0),
-      finished: sum.finished + (book.status === 'Finished' ? 1 : 0),
+      reading:
+        sum.reading + (book.status === 'Currently Reading' ? 1 : 0),
+      finished:
+        sum.finished + (book.status === 'Finished' ? 1 : 0),
     }),
     { total: 0, reading: 0, finished: 0 }
   );
@@ -195,7 +209,9 @@ export default function MyShelfScreen() {
             onLongPress={() => confirmDelete(item)}
           />
         )}
-        ItemSeparatorComponent={() => <View style={styles.separator} />}
+        ItemSeparatorComponent={() => (
+          <View style={styles.separator} />
+        )}
         contentContainerStyle={[
           styles.content,
           { paddingBottom: Spacing.md + insets.bottom },
@@ -230,11 +246,15 @@ export default function MyShelfScreen() {
                     },
                   ]}
                 >
-                  <Text style={[styles.number, { color: theme.primary }]}>
+                  <Text
+                    style={[styles.number, { color: theme.primary }]}
+                  >
                     {item.value}
                   </Text>
 
-                  <Text style={[styles.label, { color: theme.muted }]}>
+                  <Text
+                    style={[styles.label, { color: theme.muted }]}
+                  >
                     {item.label}
                   </Text>
                 </View>
@@ -275,24 +295,39 @@ export default function MyShelfScreen() {
           <View style={styles.empty}>
             {status === 'loading' ? (
               <View style={styles.stateBox}>
-                <ActivityIndicator size="large" color={theme.primary} />
+                <ActivityIndicator
+                  size="large"
+                  color={theme.primary}
+                />
 
-                <Text style={[styles.message, { color: theme.muted }]}>
+                <Text
+                  style={[styles.message, { color: theme.muted }]}
+                >
                   Loading books...
                 </Text>
               </View>
             ) : status === 'error' ? (
               <View style={styles.stateBox}>
-                <Text style={[styles.errorTitle, { color: theme.text }]}>
+                <Text
+                  style={[styles.errorTitle, { color: theme.text }]}
+                >
                   {error}
                 </Text>
 
                 <Pressable
                   onPress={retry}
                   accessibilityRole="button"
-                  style={[styles.button, { backgroundColor: theme.primary }]}
+                  style={[
+                    styles.button,
+                    { backgroundColor: theme.primary },
+                  ]}
                 >
-                  <Text style={[styles.buttonText, { color: theme.onPrimary }]}>
+                  <Text
+                    style={[
+                      styles.buttonText,
+                      { color: theme.onPrimary },
+                    ]}
+                  >
                     Try again
                   </Text>
                 </Pressable>
@@ -315,8 +350,18 @@ export default function MyShelfScreen() {
         }
         ListFooterComponent={
           status === 'ready' ? (
-            <View style={[styles.button, { backgroundColor: theme.primary }]}>
-              <Text style={[styles.buttonText, { color: theme.onPrimary }]}>
+            <View
+              style={[
+                styles.button,
+                { backgroundColor: theme.primary },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.buttonText,
+                  { color: theme.onPrimary },
+                ]}
+              >
                 + Add Book
               </Text>
             </View>
@@ -352,13 +397,19 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     marginBottom: Spacing.lg,
   },
-  heading: { fontSize: FontSize.hero, fontWeight: '700' },
+  heading: {
+    fontSize: FontSize.hero,
+    fontWeight: '700',
+  },
   subtitle: {
     fontSize: FontSize.body,
     marginTop: Spacing.sm,
     marginBottom: Spacing.lg,
   },
-  summaryRow: { flexDirection: 'row', gap: Spacing.sm },
+  summaryRow: {
+    flexDirection: 'row',
+    gap: Spacing.sm,
+  },
   summaryBox: {
     flex: 1,
     alignItems: 'center',
@@ -374,16 +425,31 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
     marginTop: Spacing.md,
   },
-  number: { fontSize: FontSize.hero, fontWeight: '700' },
-  label: { fontSize: FontSize.small, textAlign: 'center' },
-  message: { fontSize: FontSize.body, textAlign: 'center' },
+  number: {
+    fontSize: FontSize.hero,
+    fontWeight: '700',
+  },
+  label: {
+    fontSize: FontSize.small,
+    textAlign: 'center',
+  },
+  message: {
+    fontSize: FontSize.body,
+    textAlign: 'center',
+  },
   errorTitle: {
     fontSize: FontSize.title,
     fontWeight: '700',
     textAlign: 'center',
   },
-  notice: { fontSize: FontSize.body, marginTop: Spacing.md },
-  button: { padding: Spacing.md, borderRadius: Radius.md },
+  notice: {
+    fontSize: FontSize.body,
+    marginTop: Spacing.md,
+  },
+  button: {
+    padding: Spacing.md,
+    borderRadius: Radius.md,
+  },
   buttonText: {
     fontSize: FontSize.body,
     fontWeight: '600',

@@ -2,6 +2,7 @@ import { Stack, useRouter } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useRef, useState } from 'react';
 import {
+  ActivityIndicator,
   Keyboard,
   KeyboardAvoidingView,
   Pressable,
@@ -17,6 +18,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import FilterChip from '@/components/FilterChip';
 import FormField from '@/components/FormField';
 import { FontSize, Radius, Spacing } from '@/constants/theme';
+import { saveBook } from '@/data/api';
 import { useTheme } from '@/hooks/use-theme';
 import type { Book } from '@/types';
 import {
@@ -39,8 +41,11 @@ export default function NewBookScreen() {
   const authorRef = useRef<TextInputInstance>(null);
   const descriptionRef = useRef<TextInputInstance>(null);
   const pagesRef = useRef<TextInputInstance>(null);
+  const savingRef = useRef(false);
 
   const [submitted, setSubmitted] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
 
   const [values, setValues] = useState<BookFormValues>({
     title: '',
@@ -61,9 +66,12 @@ export default function NewBookScreen() {
       ...current,
       [key]: value,
     }));
+    setSaveError('');
   }
 
   function closeModal() {
+    if (savingRef.current) return;
+
     if (router.canGoBack()) {
       router.back();
     } else {
@@ -71,24 +79,42 @@ export default function NewBookScreen() {
     }
   }
 
-  function save() {
+  async function save() {
+    if (savingRef.current) return;
+
     setSubmitted(true);
 
-    if (Object.keys(errors).length > 0) {
+    if (
+      Object.keys(errors).length > 0 ||
+      values.status === ''
+    ) {
       return;
     }
 
+    savingRef.current = true;
+    setSaving(true);
+    setSaveError('');
     Keyboard.dismiss();
 
-    console.log('Valid book form:', {
-      title: values.title.trim(),
-      author: values.author.trim(),
-      pages: Number(values.pages.trim().replace(',', '.')),
-      status: values.status,
-      description: values.addDescription
-        ? values.description.trim()
-        : '',
-    });
+    try {
+      await saveBook({
+        title: values.title.trim(),
+        author: values.author.trim(),
+        pages: Number(values.pages.trim().replace(',', '.')),
+        status: values.status,
+        description: values.addDescription
+          ? values.description.trim()
+          : '',
+      });
+    } catch {
+      setSaveError('Could not save the book. Please try again.');
+      return;
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+    }
+
+    closeModal();
   }
 
   return (
@@ -96,9 +122,11 @@ export default function NewBookScreen() {
       <Stack.Screen
         options={{
           title: 'Add Book',
+          gestureEnabled: !saving,
           headerLeft: () => (
             <Pressable
               onPress={closeModal}
+              disabled={saving}
               accessibilityRole="button"
               style={styles.cancel}
             >
@@ -140,6 +168,7 @@ export default function NewBookScreen() {
               value={values.title}
               onChangeText={(text) => setField('title', text)}
               error={submitted ? errors.title : undefined}
+              editable={!saving}
               keyboardType="default"
               autoCapitalize="words"
               returnKeyType="next"
@@ -154,6 +183,7 @@ export default function NewBookScreen() {
               value={values.author}
               onChangeText={(text) => setField('author', text)}
               error={submitted ? errors.author : undefined}
+              editable={!saving}
               keyboardType="default"
               autoCapitalize="words"
               autoCorrect={false}
@@ -179,7 +209,9 @@ export default function NewBookScreen() {
                     key={status}
                     label={status}
                     selected={values.status === status}
-                    onPress={() => setField('status', status)}
+                    onPress={() => {
+                      if (!saving) setField('status', status);
+                    }}
                   />
                 ))}
               </View>
@@ -201,6 +233,7 @@ export default function NewBookScreen() {
 
               <Switch
                 value={values.addDescription}
+                disabled={saving}
                 onValueChange={(enabled) =>
                   setField('addDescription', enabled)
                 }
@@ -219,6 +252,7 @@ export default function NewBookScreen() {
                 placeholder="Write a short description"
                 value={values.description}
                 onChangeText={(text) => setField('description', text)}
+                editable={!saving}
                 keyboardType="default"
                 autoCapitalize="sentences"
                 returnKeyType="next"
@@ -236,11 +270,12 @@ export default function NewBookScreen() {
               value={values.pages}
               onChangeText={(text) => setField('pages', text)}
               error={submitted ? errors.pages : undefined}
+              editable={!saving}
               keyboardType="decimal-pad"
               autoCapitalize="none"
               autoCorrect={false}
               returnKeyType="done"
-              onSubmitEditing={save}
+              onSubmitEditing={() => void save()}
             />
           </View>
         </ScrollView>
@@ -256,20 +291,35 @@ export default function NewBookScreen() {
             },
           ]}
         >
+          {saveError ? (
+            <Text
+              accessibilityLiveRegion="polite"
+              style={[styles.saveError, { color: theme.danger }]}
+            >
+              {saveError}
+            </Text>
+          ) : null}
+
           <Pressable
-            onPress={save}
+            onPress={() => void save()}
+            disabled={saving}
             accessibilityRole="button"
+            accessibilityState={{ disabled: saving, busy: saving }}
             style={({ pressed }) => [
               styles.button,
               { backgroundColor: theme.primary },
-              pressed && styles.pressed,
+              (pressed || saving) && styles.pressed,
             ]}
           >
-            <Text
-              style={[styles.buttonText, { color: theme.onPrimary }]}
-            >
-              Save
-            </Text>
+            {saving ? (
+              <ActivityIndicator color={theme.onPrimary} />
+            ) : (
+              <Text
+                style={[styles.buttonText, { color: theme.onPrimary }]}
+              >
+                Save
+              </Text>
+            )}
           </Pressable>
         </View>
       </KeyboardAvoidingView>
@@ -278,23 +328,17 @@ export default function NewBookScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-  },
+  screen: { flex: 1 },
   scrollContent: {
     paddingTop: Spacing.lg,
     paddingBottom: Spacing.lg,
   },
-  content: {
-    gap: Spacing.lg,
-  },
+  content: { gap: Spacing.lg },
   title: {
     fontSize: FontSize.hero,
     fontWeight: '700',
   },
-  section: {
-    gap: Spacing.sm,
-  },
+  section: { gap: Spacing.sm },
   label: {
     fontSize: FontSize.body,
     fontWeight: '600',
@@ -314,8 +358,10 @@ const styles = StyleSheet.create({
     minHeight: 100,
     textAlignVertical: 'top',
   },
-  error: {
-    fontSize: FontSize.small,
+  error: { fontSize: FontSize.small },
+  saveError: {
+    fontSize: FontSize.body,
+    marginBottom: Spacing.sm,
   },
   cancel: {
     paddingVertical: Spacing.sm,
@@ -330,6 +376,8 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.md,
   },
   button: {
+    minHeight: 52,
+    justifyContent: 'center',
     padding: Spacing.md,
     borderRadius: Radius.md,
   },
@@ -338,7 +386,5 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     textAlign: 'center',
   },
-  pressed: {
-    opacity: 0.7,
-  },
+  pressed: { opacity: 0.7 },
 });
