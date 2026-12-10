@@ -4,22 +4,33 @@ import {
   Keyboard,
   Pressable,
   StyleSheet,
+  Switch,
   Text,
   View,
   type TextInputInstance,
 } from 'react-native';
 
+import FilterChip from '@/components/FilterChip';
 import FormField from '@/components/FormField';
 import { ShelfScreen } from '@/components/shelf-screen';
 import { FontSize, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import type { Book } from '@/types';
 
 type BookFormValues = {
   title: string;
   author: string;
   pages: string;
+  status: Book['status'] | '';
+  addDescription: boolean;
   description: string;
 };
+
+const statuses: Book['status'][] = [
+  'Currently Reading',
+  'Want to Read',
+  'Finished',
+];
 
 export default function NewBookScreen() {
   const router = useRouter();
@@ -33,6 +44,8 @@ export default function NewBookScreen() {
     title: '',
     author: '',
     pages: '',
+    status: '',
+    addDescription: false,
     description: '',
   });
 
@@ -109,23 +122,66 @@ export default function NewBookScreen() {
             autoCorrect={false}
             returnKeyType="next"
             submitBehavior="submit"
-            onSubmitEditing={() => descriptionRef.current?.focus()}
+            onSubmitEditing={() => {
+              if (values.addDescription) {
+                descriptionRef.current?.focus();
+              } else {
+                pagesRef.current?.focus();
+              }
+            }}
           />
 
-          <FormField
-            ref={descriptionRef}
-            label="Description"
-            placeholder="Write a short description"
-            value={values.description}
-            onChangeText={(text) => setField('description', text)}
-            keyboardType="default"
-            autoCapitalize="sentences"
-            returnKeyType="next"
-            submitBehavior="submit"
-            onSubmitEditing={() => pagesRef.current?.focus()}
-            multiline
-            style={styles.description}
-          />
+          <View style={styles.section}>
+            <Text style={[styles.label, { color: theme.text }]}>
+              Reading status
+            </Text>
+
+            <View style={styles.chips}>
+              {statuses.map((status) => (
+                <FilterChip
+                  key={status}
+                  label={status}
+                  selected={values.status === status}
+                  onPress={() => setField('status', status)}
+                />
+              ))}
+            </View>
+          </View>
+
+          <View style={styles.switchRow}>
+            <Text style={[styles.label, { color: theme.text }]}>
+              Add description
+            </Text>
+
+            <Switch
+              value={values.addDescription}
+              onValueChange={(enabled) =>
+                setField('addDescription', enabled)
+              }
+              accessibilityLabel="Add description"
+              trackColor={{
+                false: theme.border,
+                true: theme.primary,
+              }}
+            />
+          </View>
+
+          {values.addDescription && (
+            <FormField
+              ref={descriptionRef}
+              label="Description"
+              placeholder="Write a short description"
+              value={values.description}
+              onChangeText={(text) => setField('description', text)}
+              keyboardType="default"
+              autoCapitalize="sentences"
+              returnKeyType="next"
+              submitBehavior="submit"
+              onSubmitEditing={() => pagesRef.current?.focus()}
+              multiline
+              style={styles.description}
+            />
+          )}
 
           <FormField
             ref={pagesRef}
@@ -168,6 +224,24 @@ const styles = StyleSheet.create({
   title: {
     fontSize: FontSize.hero,
     fontWeight: '700',
+  },
+  section: {
+    gap: Spacing.sm,
+  },
+  label: {
+    fontSize: FontSize.body,
+    fontWeight: '600',
+  },
+  chips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing.sm,
+  },
+  switchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.md,
   },
   description: {
     minHeight: 100,
