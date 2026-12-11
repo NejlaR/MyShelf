@@ -9,6 +9,7 @@ Root Stack
       index - Reading statistics
   about - About MyShelf
   new-book - Add Book modal
+  edit-book/[id] - Edit Book modal
   +not-found - Unknown address
 */
 
@@ -72,6 +73,14 @@ export default function RootLayout() {
           name="new-book"
           options={{
             title: 'Add Book',
+            presentation: 'modal',
+          }}
+        />
+
+        <Stack.Screen
+          name="edit-book/[id]"
+          options={{
+            title: 'Edit Book',
             presentation: 'modal',
           }}
         />

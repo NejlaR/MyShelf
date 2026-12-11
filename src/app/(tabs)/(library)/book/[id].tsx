@@ -1,4 +1,11 @@
-import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import {
+  Link,
+  Stack,
+  useFocusEffect,
+  useLocalSearchParams,
+  useRouter,
+} from 'expo-router';
+import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -7,13 +14,23 @@ import EmptyState from '@/components/EmptyState';
 import { FontSize, Radius, Spacing } from '@/constants/theme';
 import { getBook } from '@/data/api';
 import { useTheme } from '@/hooks/use-theme';
+import type { Book } from '@/types';
 
 export default function BookDetailsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const book = getBook(id);
+
+  const [book, setBook] = useState<Book | undefined>(
+    () => getBook(id)
+  );
+
+  useFocusEffect(
+    useCallback(() => {
+      setBook(getBook(id));
+    }, [id])
+  );
 
   function backToList() {
     if (router.canGoBack()) {
@@ -28,6 +45,25 @@ export default function BookDetailsScreen() {
       <Stack.Screen
         options={{
           title: book ? book.title : 'Book not found',
+          headerRight: book
+            ? () => (
+                <Link
+                  href={{
+                    pathname: '/edit-book/[id]',
+                    params: { id: book.id },
+                  }}
+                  style={{
+                    color: theme.primary,
+                    fontSize: FontSize.body,
+                    fontWeight: '600',
+                    paddingHorizontal: Spacing.md,
+                    paddingVertical: Spacing.sm,
+                  }}
+                >
+                  Edit
+                </Link>
+              )
+            : undefined,
         }}
       />
 
@@ -60,7 +96,9 @@ export default function BookDetailsScreen() {
             pressed && styles.pressed,
           ]}
         >
-          <Text style={[styles.buttonText, { color: theme.onPrimary }]}>
+          <Text
+            style={[styles.buttonText, { color: theme.onPrimary }]}
+          >
             Back to the list
           </Text>
         </Pressable>

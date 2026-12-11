@@ -4,7 +4,7 @@ import { books } from './books';
 
 export type NewBook = Pick<
   Book,
-  'title' | 'author' | 'pages' | 'status' | 'description'
+  'title' | 'author' | 'pages' | 'status' | 'description' | 'readingDate'
 >;
 
 const wait = (ms: number) =>
@@ -50,4 +50,27 @@ export async function saveBook(values: NewBook): Promise<Book> {
   books.unshift(book);
 
   return book;
+}
+
+export async function updateBook(
+  id: string,
+  values: NewBook
+): Promise<Book> {
+  await wait(600);
+
+  const index = books.findIndex((book) => book.id === id);
+  const existing = books[index];
+
+  if (!existing) {
+    throw new Error('Book not found.');
+  }
+
+  const updated: Book = {
+    ...existing,
+    ...values,
+  };
+
+  books[index] = updated;
+
+  return updated;
 }

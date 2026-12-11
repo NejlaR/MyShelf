@@ -6,5 +6,6 @@ export type Book = {
   photoUrl: string;
   description: string;
   addedAt: string;
+  readingDate?: string;
   pages: number;
 };
