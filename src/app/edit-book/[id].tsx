@@ -4,15 +4,21 @@ import {
   useRouter,
 } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 
 import BookForm from '@/components/BookForm';
 import EmptyState from '@/components/EmptyState';
 import { ShelfScreen } from '@/components/shelf-screen';
-import { FontSize, Spacing } from '@/constants/theme';
-import { getBook } from '@/data/api';
+import { FontSize, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useBooksStore } from '@/store/books-store';
+import { useBook } from '@/store/use-book';
 import type { Book } from '@/types';
 import type { BookFormValues } from '@/utils/validate-book';
 
@@ -33,11 +39,16 @@ export default function EditBookScreen() {
   const router = useRouter();
   const theme = useTheme();
 
-  const book = getBook(id);
+  const book = useBook(id);
+  const status = useBooksStore((state) => state.status);
+  const error = useBooksStore((state) => state.error);
+  const load = useBooksStore((state) => state.load);
   const updateBook = useBooksStore((state) => state.updateBook);
 
   const savingRef = useRef(false);
   const [saving, setSaving] = useState(false);
+
+  const loading = status === 'idle' || status === 'loading';
 
   function closeModal() {
     if (savingRef.current) {
@@ -82,11 +93,19 @@ export default function EditBookScreen() {
     closeModal();
   }
 
+  const title = loading
+    ? 'Loading...'
+    : status === 'error'
+      ? 'Could not load book'
+      : book
+        ? 'Edit Book'
+        : 'Book not found';
+
   return (
     <>
       <Stack.Screen
         options={{
-          title: book ? 'Edit Book' : 'Book not found',
+          title,
           gestureEnabled: !saving,
           headerLeft: () => (
             <Pressable
@@ -108,7 +127,49 @@ export default function EditBookScreen() {
         }}
       />
 
-      {book ? (
+      {loading ? (
+        <ShelfScreen>
+          <View style={styles.stateBox}>
+            <ActivityIndicator
+              size="large"
+              color={theme.primary}
+            />
+
+            <Text
+              style={[styles.message, { color: theme.muted }]}
+            >
+              Loading book...
+            </Text>
+          </View>
+        </ShelfScreen>
+      ) : status === 'error' ? (
+        <ShelfScreen>
+          <View style={styles.stateBox}>
+            <EmptyState
+              title="Could not load book"
+              message={error || 'Please try again.'}
+            />
+
+            <Pressable
+              onPress={() => void load()}
+              accessibilityRole="button"
+              style={[
+                styles.button,
+                { backgroundColor: theme.primary },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.buttonText,
+                  { color: theme.onPrimary },
+                ]}
+              >
+                Try again
+              </Text>
+            </Pressable>
+          </View>
+        </ShelfScreen>
+      ) : book ? (
         <BookForm
           key={book.id}
           initialValues={toFormValues(book)}
@@ -135,5 +196,26 @@ const styles = StyleSheet.create({
   cancelText: {
     fontSize: FontSize.body,
     fontWeight: '600',
+  },
+  stateBox: {
+    alignItems: 'center',
+    gap: Spacing.md,
+    paddingVertical: Spacing.lg,
+  },
+  message: {
+    fontSize: FontSize.body,
+    textAlign: 'center',
+  },
+  button: {
+    width: '100%',
+    maxWidth: 600,
+    alignSelf: 'center',
+    padding: Spacing.md,
+    borderRadius: Radius.md,
+  },
+  buttonText: {
+    fontSize: FontSize.body,
+    fontWeight: '600',
+    textAlign: 'center',
   },
 });
