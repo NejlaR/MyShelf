@@ -1,13 +1,73 @@
 import { Link } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 
+import EmptyState from '@/components/EmptyState';
 import { ShelfScreen } from '@/components/shelf-screen';
 import { FontSize, Radius, Spacing } from '@/constants/theme';
-import { books } from '@/data/books';
 import { useTheme } from '@/hooks/use-theme';
+import { useBooksStore } from '@/store/books-store';
 
 export default function StatsScreen() {
   const theme = useTheme();
+
+  const books = useBooksStore((state) => state.books);
+  const status = useBooksStore((state) => state.status);
+  const error = useBooksStore((state) => state.error);
+  const load = useBooksStore((state) => state.load);
+
+  if (status === 'idle' || status === 'loading') {
+    return (
+      <ShelfScreen>
+        <View style={styles.stateBox}>
+          <ActivityIndicator
+            size="large"
+            color={theme.primary}
+          />
+
+          <Text style={[styles.label, { color: theme.muted }]}>
+            Loading statistics...
+          </Text>
+        </View>
+      </ShelfScreen>
+    );
+  }
+
+  if (status === 'error') {
+    return (
+      <ShelfScreen>
+        <View style={styles.stateBox}>
+          <EmptyState
+            title="Could not load statistics"
+            message={error || 'Please try again.'}
+          />
+
+          <Pressable
+            onPress={() => void load()}
+            accessibilityRole="button"
+            style={[
+              styles.button,
+              { backgroundColor: theme.primary },
+            ]}
+          >
+            <Text
+              style={[
+                styles.buttonText,
+                { color: theme.onPrimary },
+              ]}
+            >
+              Try again
+            </Text>
+          </Pressable>
+        </View>
+      </ShelfScreen>
+    );
+  }
 
   const reading = books.filter(
     (book) => book.status === 'Currently Reading'
@@ -40,7 +100,7 @@ export default function StatsScreen() {
       </Text>
 
       <Text style={[styles.note, { color: theme.muted }]}>
-        Statistics from the sample book collection.
+        Statistics from your current book collection.
       </Text>
 
       <View style={styles.grid}>
@@ -55,18 +115,29 @@ export default function StatsScreen() {
               },
             ]}
           >
-            <Text style={[styles.number, { color: theme.primary }]}>
+            <Text
+              style={[styles.number, { color: theme.primary }]}
+            >
               {item.value}
             </Text>
 
-            <Text style={[styles.label, { color: theme.muted }]}>
+            <Text
+              style={[styles.label, { color: theme.muted }]}
+            >
               {item.label}
             </Text>
           </View>
         ))}
       </View>
 
-      {longest && (
+      {books.length === 0 ? (
+        <View style={styles.empty}>
+          <EmptyState
+            title="No books yet"
+            message="Add a book to see your reading statistics."
+          />
+        </View>
+      ) : longest ? (
         <View
           style={[
             styles.longest,
@@ -76,11 +147,15 @@ export default function StatsScreen() {
             },
           ]}
         >
-          <Text style={[styles.sectionTitle, { color: theme.text }]}>
+          <Text
+            style={[styles.sectionTitle, { color: theme.text }]}
+          >
             Longest Book
           </Text>
 
-          <Text style={[styles.bookTitle, { color: theme.text }]}>
+          <Text
+            style={[styles.bookTitle, { color: theme.text }]}
+          >
             {longest.title}
           </Text>
 
@@ -99,7 +174,7 @@ export default function StatsScreen() {
             Open Book Details
           </Link>
         </View>
-      )}
+      ) : null}
     </ShelfScreen>
   );
 }
@@ -156,5 +231,22 @@ const styles = StyleSheet.create({
     fontSize: FontSize.body,
     fontWeight: '600',
     paddingVertical: Spacing.sm,
+  },
+  stateBox: {
+    alignItems: 'center',
+    gap: Spacing.md,
+    paddingVertical: Spacing.lg,
+  },
+  empty: {
+    marginTop: Spacing.lg,
+  },
+  button: {
+    padding: Spacing.md,
+    borderRadius: Radius.md,
+  },
+  buttonText: {
+    fontSize: FontSize.body,
+    fontWeight: '600',
+    textAlign: 'center',
   },
 });
