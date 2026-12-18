@@ -6,6 +6,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { useShallow } from 'zustand/react/shallow';
 
 import EmptyState from '@/components/EmptyState';
 import { ShelfScreen } from '@/components/shelf-screen';
@@ -16,8 +17,13 @@ import { useBooksStore } from '@/store/books-store';
 export default function StatsScreen() {
   const theme = useTheme();
 
-  const books = useBooksStore((state) => state.books);
-  const status = useBooksStore((state) => state.status);
+  const { books, status } = useBooksStore(
+    useShallow((state) => ({
+      books: state.books,
+      status: state.status,
+    }))
+  );
+
   const error = useBooksStore((state) => state.error);
   const load = useBooksStore((state) => state.load);
 

@@ -110,6 +110,12 @@ The same BookForm component is used for creating and editing books.
 
 ## Week 10 - Global Store
 
+### Selector Stability
+
+A selector returning a new object on every call can cause a render loop.
+The Stats screen uses useShallow to reuse the previous result when the
+selected books and status have not changed.
+
 ### State Plan
 
 | State | Used by | Decision |
