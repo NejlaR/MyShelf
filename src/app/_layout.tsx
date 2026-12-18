@@ -69,8 +69,11 @@ export default function RootLayout() {
       <Stack screenOptions={headerOptions}>
         <Stack.Screen
           name="(tabs)"
-          options={{ headerShown: false }}
-        />
+          options={{
+          headerShown: false,
+          title: 'MyShelf',
+      }}
+/>
 
         <Stack.Screen
           name="about"

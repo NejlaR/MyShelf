@@ -8,6 +8,7 @@ type BooksState = {
   status: 'idle' | 'loading' | 'error' | 'ready';
   error: string;
   load: () => Promise<void>;
+  refresh: () => Promise<void>;
 };
 
 export const useBooksStore = create<BooksState>()((set, get) => ({
@@ -42,6 +43,24 @@ export const useBooksStore = create<BooksState>()((set, get) => ({
           error instanceof Error
             ? error.message
             : 'Could not load books.',
+      });
+    }
+  },
+
+  refresh: async () => {
+    set({ error: '' });
+
+    try {
+      const books = await fetchBooks();
+
+      set({
+        books,
+        status: 'ready',
+        error: '',
+      });
+    } catch {
+      set({
+        error: 'Could not refresh books. Pull down to try again.',
       });
     }
   },

@@ -1,9 +1,5 @@
-import { useFocusEffect, useRouter } from 'expo-router';
-import {
-  useCallback,
-  useState,
-  useSyncExternalStore,
-} from 'react';
+import { useRouter } from 'expo-router';
+import { useState, useSyncExternalStore } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -23,8 +19,8 @@ import { BookCard } from '@/components/BookCard';
 import EmptyState from '@/components/EmptyState';
 import FilterChip from '@/components/FilterChip';
 import { FontSize, Radius, Spacing } from '@/constants/theme';
-import { fetchBooks } from '@/data/api';
 import { useTheme } from '@/hooks/use-theme';
+import { useBooksStore } from '@/store/books-store';
 import type { Book } from '@/types';
 
 const subscribe = () => () => {};
@@ -53,12 +49,12 @@ export default function MyShelfScreen() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
 
-  const [books, setBooks] = useState<Book[]>([]);
-  const [status, setStatus] = useState<
-    'loading' | 'error' | 'ready'
-  >('loading');
-  const [error, setError] = useState('');
-  const [attempt, setAttempt] = useState(0);
+  const books = useBooksStore((state) => state.books);
+  const status = useBooksStore((state) => state.status);
+  const error = useBooksStore((state) => state.error);
+  const load = useBooksStore((state) => state.load);
+  const refreshBooks = useBooksStore((state) => state.refresh);
+
   const [refreshing, setRefreshing] = useState(false);
   const [contentWidth, setContentWidth] = useState(0);
   const [filter, setFilter] = useState<Filter>('All');
@@ -70,56 +66,15 @@ export default function MyShelfScreen() {
     serverSnapshot
   );
 
-  useFocusEffect(
-  useCallback(() => {
-    let ignore = false;
-
-    if (attempt > 0) {
-      setStatus('loading');
-    };
-
-      async function load() {
-        try {
-          const result = await fetchBooks();
-
-          if (!ignore) {
-            setBooks(result);
-            setError('');
-            setStatus('ready');
-          }
-        } catch {
-          if (!ignore) {
-            setError('Could not load books');
-            setStatus('error');
-          }
-        }
-      }
-
-      void load();
-
-      return () => {
-        ignore = true;
-      };
-    }, [attempt])
-  );
-
-  function retry() {
-    setStatus('loading');
-    setError('');
-    setAttempt((value) => value + 1);
-  }
-
   async function refresh() {
-    if (refreshing || status !== 'ready') return;
+    if (refreshing || status !== 'ready') {
+      return;
+    }
 
     setRefreshing(true);
-    setError('');
 
     try {
-      const result = await fetchBooks();
-      setBooks(result);
-    } catch {
-      setError('Could not refresh books. Pull down to try again.');
+      await refreshBooks();
     } finally {
       setRefreshing(false);
     }
@@ -135,9 +90,11 @@ export default function MyShelfScreen() {
           text: 'Delete',
           style: 'destructive',
           onPress: () => {
-            setBooks((current) =>
-              current.filter((item) => item.id !== book.id)
-            );
+            useBooksStore.setState((state) => ({
+              books: state.books.filter(
+                (item) => item.id !== book.id
+              ),
+            }));
           },
         },
       ]
@@ -145,7 +102,8 @@ export default function MyShelfScreen() {
   }
 
   const screenWidth = hydrated ? width : 360;
-  const columns = screenWidth >= 900 ? 3 : screenWidth >= 600 ? 2 : 1;
+  const columns =
+    screenWidth >= 900 ? 3 : screenWidth >= 600 ? 2 : 1;
 
   const cardWidth = Math.max(
     0,
@@ -156,7 +114,8 @@ export default function MyShelfScreen() {
     (sum, book) => ({
       total: sum.total + 1,
       reading:
-        sum.reading + (book.status === 'Currently Reading' ? 1 : 0),
+        sum.reading +
+        (book.status === 'Currently Reading' ? 1 : 0),
       finished:
         sum.finished + (book.status === 'Finished' ? 1 : 0),
     }),
@@ -177,24 +136,33 @@ export default function MyShelfScreen() {
   const visibleBooks = [...filteredBooks];
 
   if (sortOrder === 'Newest') {
-    visibleBooks.sort((a, b) => b.addedAt.localeCompare(a.addedAt));
+    visibleBooks.sort((a, b) =>
+      b.addedAt.localeCompare(a.addedAt)
+    );
   } else if (sortOrder === 'Longest') {
     visibleBooks.sort((a, b) => b.pages - a.pages);
   }
 
+  const loading = status === 'idle' || status === 'loading';
+
   return (
     <SafeAreaView
       edges={['top', 'left', 'right']}
-      style={[styles.screen, { backgroundColor: theme.background }]}
+      style={[
+        styles.screen,
+        { backgroundColor: theme.background },
+      ]}
     >
       <FlatList
         key={columns}
         style={styles.screen}
-        data={visibleBooks}
+        data={status === 'ready' ? visibleBooks : []}
         refreshing={refreshing}
         onRefresh={refresh}
         numColumns={columns}
-        columnWrapperStyle={columns > 1 ? styles.row : undefined}
+        columnWrapperStyle={
+          columns > 1 ? styles.row : undefined
+        }
         keyExtractor={(book) => book.id}
         renderItem={({ item }) => (
           <BookCard
@@ -222,15 +190,21 @@ export default function MyShelfScreen() {
               setContentWidth(event.nativeEvent.layout.width);
             }}
           >
-            <Text style={[styles.logo, { color: theme.primary }]}>
+            <Text
+              style={[styles.logo, { color: theme.primary }]}
+            >
               MyShelf
             </Text>
 
-            <Text style={[styles.heading, { color: theme.text }]}>
+            <Text
+              style={[styles.heading, { color: theme.text }]}
+            >
               My Books
             </Text>
 
-            <Text style={[styles.subtitle, { color: theme.muted }]}>
+            <Text
+              style={[styles.subtitle, { color: theme.muted }]}
+            >
               Your little library.
             </Text>
 
@@ -247,13 +221,19 @@ export default function MyShelfScreen() {
                   ]}
                 >
                   <Text
-                    style={[styles.number, { color: theme.primary }]}
+                    style={[
+                      styles.number,
+                      { color: theme.primary },
+                    ]}
                   >
                     {item.value}
                   </Text>
 
                   <Text
-                    style={[styles.label, { color: theme.muted }]}
+                    style={[
+                      styles.label,
+                      { color: theme.muted },
+                    ]}
                   >
                     {item.label}
                   </Text>
@@ -284,7 +264,9 @@ export default function MyShelfScreen() {
             </View>
 
             {status === 'ready' && error !== '' && (
-              <Text style={[styles.notice, { color: theme.text }]}>
+              <Text
+                style={[styles.notice, { color: theme.text }]}
+              >
                 {error}
               </Text>
             )}
@@ -293,15 +275,17 @@ export default function MyShelfScreen() {
         ListHeaderComponentStyle={styles.header}
         ListEmptyComponent={
           <View style={styles.empty}>
-            {status === 'loading' ? (
+            {loading ? (
               <View style={styles.stateBox}>
                 <ActivityIndicator
                   size="large"
                   color={theme.primary}
                 />
-
                 <Text
-                  style={[styles.message, { color: theme.muted }]}
+                  style={[
+                    styles.message,
+                    { color: theme.muted },
+                  ]}
                 >
                   Loading books...
                 </Text>
@@ -309,13 +293,16 @@ export default function MyShelfScreen() {
             ) : status === 'error' ? (
               <View style={styles.stateBox}>
                 <Text
-                  style={[styles.errorTitle, { color: theme.text }]}
+                  style={[
+                    styles.errorTitle,
+                    { color: theme.text },
+                  ]}
                 >
                   {error}
                 </Text>
 
                 <Pressable
-                  onPress={retry}
+                  onPress={() => void load()}
                   accessibilityRole="button"
                   style={[
                     styles.button,
@@ -350,10 +337,13 @@ export default function MyShelfScreen() {
         }
         ListFooterComponent={
           status === 'ready' ? (
-            <View
-              style={[
+            <Pressable
+              onPress={() => router.push('/new-book')}
+              accessibilityRole="button"
+              style={({ pressed }) => [
                 styles.button,
                 { backgroundColor: theme.primary },
+                pressed && styles.pressed,
               ]}
             >
               <Text
@@ -364,7 +354,7 @@ export default function MyShelfScreen() {
               >
                 + Add Book
               </Text>
-            </View>
+            </Pressable>
           ) : undefined
         }
         ListFooterComponentStyle={styles.footer}
@@ -374,17 +364,29 @@ export default function MyShelfScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
+  screen: {
+    flex: 1,
+  },
   content: {
     flexGrow: 1,
     paddingHorizontal: Spacing.md,
     paddingTop: Spacing.lg,
   },
-  row: { gap: Spacing.md },
-  header: { marginBottom: Spacing.md },
-  footer: { marginTop: Spacing.lg },
-  separator: { height: Spacing.md },
-  empty: { flex: 1 },
+  row: {
+    gap: Spacing.md,
+  },
+  header: {
+    marginBottom: Spacing.md,
+  },
+  footer: {
+    marginTop: Spacing.lg,
+  },
+  separator: {
+    height: Spacing.md,
+  },
+  empty: {
+    flex: 1,
+  },
   stateBox: {
     flex: 1,
     alignItems: 'center',
@@ -454,5 +456,8 @@ const styles = StyleSheet.create({
     fontSize: FontSize.body,
     fontWeight: '600',
     textAlign: 'center',
+  },
+  pressed: {
+    opacity: 0.6,
   },
 });
