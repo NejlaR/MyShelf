@@ -108,6 +108,32 @@ The same BookForm component is used for creating and editing books.
 - Unknown edit IDs display Book not found.
 - Cancel closes the form without submitting.
 
+## Week 10 - Global Store
+
+### State Plan
+
+| State | Used by | Decision |
+| --- | --- | --- |
+| Books | Library, Stats, details and edit | Global Zustand store |
+| Loading status | Library, Stats, details and edit | Global Zustand store |
+| Loading error | Screens that display loading errors | Global Zustand store |
+| Selected book | Details and edit | Select from global books by ID |
+| Reading-status filter | Library | Local |
+| Sort order | Library | Local |
+| Refreshing indicator | Library | Local |
+| Content width | Library | Local |
+| Form values | Current create or edit form | Local |
+| Validation visibility | Current form | Local |
+| Saving indicator | Current form and modal | Local |
+| Save error | Current form | Local |
+| Splash animation and visibility | Splash component | Local |
+| Collapsible section visibility | Collapsible component | Local |
+| Hydration checks | Web layouts and hooks | Local |
+
+Summary statistics are calculated from the shared books during render.
+Validation messages are calculated from the current form values.
+The local retry counter will be removed; Try again will call the store's load action.
+
 ## Navigation Structure
 
 ```text
