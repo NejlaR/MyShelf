@@ -54,6 +54,7 @@ export default function MyShelfScreen() {
   const error = useBooksStore((state) => state.error);
   const load = useBooksStore((state) => state.load);
   const refreshBooks = useBooksStore((state) => state.refresh);
+  const deleteBook = useBooksStore((state) => state.deleteBook);
 
   const [refreshing, setRefreshing] = useState(false);
   const [contentWidth, setContentWidth] = useState(0);
@@ -90,11 +91,14 @@ export default function MyShelfScreen() {
           text: 'Delete',
           style: 'destructive',
           onPress: () => {
-            useBooksStore.setState((state) => ({
-              books: state.books.filter(
-                (item) => item.id !== book.id
-              ),
-            }));
+            void deleteBook(book.id).catch((error: unknown) => {
+              Alert.alert(
+                'Could not delete book',
+                error instanceof Error
+                  ? error.message
+                  : 'Please try again.'
+              );
+            });
           },
         },
       ]
@@ -281,6 +285,7 @@ export default function MyShelfScreen() {
                   size="large"
                   color={theme.primary}
                 />
+
                 <Text
                   style={[
                     styles.message,

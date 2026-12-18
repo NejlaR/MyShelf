@@ -4,7 +4,12 @@ import { books } from './books';
 
 export type NewBook = Pick<
   Book,
-  'title' | 'author' | 'pages' | 'status' | 'description' | 'readingDate'
+  | 'title'
+  | 'author'
+  | 'pages'
+  | 'status'
+  | 'description'
+  | 'readingDate'
 >;
 
 const wait = (ms: number) =>
@@ -73,4 +78,16 @@ export async function updateBook(
   books[index] = updated;
 
   return updated;
+}
+
+export async function deleteBook(id: string): Promise<void> {
+  await wait(600);
+
+  const index = books.findIndex((book) => book.id === id);
+
+  if (index === -1) {
+    throw new Error('Book not found.');
+  }
+
+  books.splice(index, 1);
 }

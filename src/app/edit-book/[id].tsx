@@ -1,4 +1,8 @@
-import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import {
+  Stack,
+  useLocalSearchParams,
+  useRouter,
+} from 'expo-router';
 import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
 
@@ -6,8 +10,9 @@ import BookForm from '@/components/BookForm';
 import EmptyState from '@/components/EmptyState';
 import { ShelfScreen } from '@/components/shelf-screen';
 import { FontSize, Spacing } from '@/constants/theme';
-import { getBook, updateBook } from '@/data/api';
+import { getBook } from '@/data/api';
 import { useTheme } from '@/hooks/use-theme';
+import { useBooksStore } from '@/store/books-store';
 import type { Book } from '@/types';
 import type { BookFormValues } from '@/utils/validate-book';
 
@@ -27,13 +32,17 @@ export default function EditBookScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const theme = useTheme();
+
   const book = getBook(id);
+  const updateBook = useBooksStore((state) => state.updateBook);
 
   const savingRef = useRef(false);
   const [saving, setSaving] = useState(false);
 
   function closeModal() {
-    if (savingRef.current) return;
+    if (savingRef.current) {
+      return;
+    }
 
     if (router.canGoBack()) {
       router.back();
@@ -43,7 +52,9 @@ export default function EditBookScreen() {
   }
 
   async function submit(values: BookFormValues) {
-    if (savingRef.current) return;
+    if (savingRef.current) {
+      return;
+    }
 
     if (values.status === '') {
       throw new Error('Choose a reading status.');
@@ -85,7 +96,10 @@ export default function EditBookScreen() {
               style={styles.cancel}
             >
               <Text
-                style={[styles.cancelText, { color: theme.primary }]}
+                style={[
+                  styles.cancelText,
+                  { color: theme.primary },
+                ]}
               >
                 Cancel
               </Text>

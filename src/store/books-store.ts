@@ -1,6 +1,12 @@
 import { create } from 'zustand';
 
-import { fetchBooks } from '@/data/api';
+import {
+  deleteBook as deleteBookRequest,
+  fetchBooks,
+  saveBook,
+  updateBook as updateBookRequest,
+  type NewBook,
+} from '@/data/api';
 import type { Book } from '@/types';
 
 type BooksState = {
@@ -9,6 +15,9 @@ type BooksState = {
   error: string;
   load: () => Promise<void>;
   refresh: () => Promise<void>;
+  addBook: (values: NewBook) => Promise<Book>;
+  updateBook: (id: string, values: NewBook) => Promise<Book>;
+  deleteBook: (id: string) => Promise<void>;
 };
 
 export const useBooksStore = create<BooksState>()((set, get) => ({
@@ -63,5 +72,35 @@ export const useBooksStore = create<BooksState>()((set, get) => ({
         error: 'Could not refresh books. Pull down to try again.',
       });
     }
+  },
+
+  addBook: async (values) => {
+    const book = await saveBook(values);
+
+    set((state) => ({
+      books: [book, ...state.books],
+    }));
+
+    return book;
+  },
+
+  updateBook: async (id, values) => {
+    const updated = await updateBookRequest(id, values);
+
+    set((state) => ({
+      books: state.books.map((book) =>
+        book.id === id ? updated : book
+      ),
+    }));
+
+    return updated;
+  },
+
+  deleteBook: async (id) => {
+    await deleteBookRequest(id);
+
+    set((state) => ({
+      books: state.books.filter((book) => book.id !== id),
+    }));
   },
 }));

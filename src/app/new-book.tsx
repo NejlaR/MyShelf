@@ -4,18 +4,23 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 
 import BookForm from '@/components/BookForm';
 import { FontSize, Spacing } from '@/constants/theme';
-import { saveBook } from '@/data/api';
 import { useTheme } from '@/hooks/use-theme';
+import { useBooksStore } from '@/store/books-store';
 import type { BookFormValues } from '@/utils/validate-book';
 
 export default function NewBookScreen() {
   const router = useRouter();
   const theme = useTheme();
+
+  const addBook = useBooksStore((state) => state.addBook);
+
   const savingRef = useRef(false);
   const [saving, setSaving] = useState(false);
 
   function closeModal() {
-    if (savingRef.current) return;
+    if (savingRef.current) {
+      return;
+    }
 
     if (router.canGoBack()) {
       router.back();
@@ -25,7 +30,9 @@ export default function NewBookScreen() {
   }
 
   async function submit(values: BookFormValues) {
-    if (savingRef.current) return;
+    if (savingRef.current) {
+      return;
+    }
 
     if (values.status === '') {
       throw new Error('Choose a reading status.');
@@ -35,7 +42,7 @@ export default function NewBookScreen() {
     setSaving(true);
 
     try {
-      await saveBook({
+      await addBook({
         title: values.title.trim(),
         author: values.author.trim(),
         pages: Number(values.pages.trim().replace(',', '.')),
@@ -66,7 +73,12 @@ export default function NewBookScreen() {
               accessibilityRole="button"
               style={styles.cancel}
             >
-              <Text style={[styles.cancelText, { color: theme.primary }]}>
+              <Text
+                style={[
+                  styles.cancelText,
+                  { color: theme.primary },
+                ]}
+              >
                 Cancel
               </Text>
             </Pressable>
@@ -78,6 +90,7 @@ export default function NewBookScreen() {
         initialValues={{
           title: '',
           author: '',
+          readingDate: '',
           pages: '',
           status: '',
           addDescription: false,
