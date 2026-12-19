@@ -2,7 +2,9 @@
 
 MyShelf is a personal book library and reading tracker built with React Native, Expo SDK 58 and TypeScript.
 
-The app starts with five sample books. Users can browse, filter and sort books, view details, check reading statistics, and create or edit books.
+The app starts with five sample books. Users can browse, filter and sort books, view details, check reading statistics, and create, edit or delete books.
+
+Shared application data is managed with Zustand. The current version uses a fake in-memory API.
 
 ## Run the App
 
@@ -33,7 +35,10 @@ npm.cmd start
 - Shared light and dark themes.
 - Shared spacing, font sizes and corner radii.
 - Themed screens, cards, headers and status bar.
-- Responsive layout with one, two or three columns.
+- Responsive layout:
+  - One column below 600.
+  - Two columns from 600.
+  - Three columns from 900.
 - Book details centred with a maximum width of 600.
 - Safe area support and scrollable content.
 
@@ -46,6 +51,8 @@ npm.cmd start
 - Long-press deletion with confirmation.
 - Default, Newest and Longest sorting.
 - Sorting uses a copy of the filtered array.
+- Newest sorts by date added, descending.
+- Longest sorts by page count, descending.
 
 ## Week 7 - List-to-Detail Navigation
 
@@ -81,11 +88,13 @@ npm.cmd start
 | Pages | Number | Decimal pad | Required; positive number; comma decimals are accepted |
 | Reading date | Optional date text | Numbers and punctuation | Real date in YYYY-MM-DD format; cannot be in the future |
 | Reading status | Choice chips | None | Select Currently Reading, Want to Read or Finished |
-| Add description | Switch | None | Off by default; shows the description field when enabled |
+| Add description | Switch | None | Off by default for new books; shows the description field when enabled |
 | Description | Multiline text | Default | Optional; omitted when the switch is off |
 
 The ID and date added are generated automatically.
+
 New books currently have no cover image.
+
 The same BookForm component is used for creating and editing books.
 
 ### Implemented Form Features
@@ -100,21 +109,33 @@ The same BookForm component is used for creating and editing books.
 - Messages disappear as fields are corrected.
 - KeyboardAvoidingView and ScrollView support keyboard handling.
 - Save remains accessible above the keyboard.
-- New books are added to the beginning of the in-memory collection.
-- The Library reloads when it receives focus.
+- New books are added to the beginning of the shared collection.
+- The Library updates automatically through the shared store.
 - Saving indicator and duplicate-submit protection.
+- Save failures are displayed in the form.
 - The edit form starts with the selected book's values.
-- Details reload after saving changes.
+- Details update automatically after saving changes.
 - Unknown edit IDs display Book not found.
 - Cancel closes the form without submitting.
 
 ## Week 10 - Global Store
 
-### Selector Stability
+### Implemented Store Features
 
-A selector returning a new object on every call can cause a render loop.
-The Stats screen uses useShallow to reuse the previous result when the
-selected books and status have not changed.
+- Shared books, loading status and loading error in a Zustand store.
+- Loading states: idle, loading, error and ready.
+- Initial loading triggered from the root layout.
+- A loading guard prevents simultaneous initial load requests.
+- Only the store calls the fake API.
+- Store actions for loading, refreshing, adding, updating and deleting books.
+- Immutable store updates using spread, map and filter.
+- Library, Stats, details and edit read the same shared collection.
+- useBook selects a book by ID for details and editing.
+- Direct links wait for loading before showing a missing-book message.
+- Failed loading displays an error and a Try again control on the main screens.
+- Statistics update after changes without reloading.
+- Empty collections display zero totals and an empty-state message.
+- Filters, sorting, refresh indicators and form state remain local.
 
 ### State Plan
 
@@ -137,8 +158,31 @@ selected books and status have not changed.
 | Hydration checks | Web layouts and hooks | Local |
 
 Summary statistics are calculated from the shared books during render.
+
 Validation messages are calculated from the current form values.
-The local retry counter will be removed; Try again will call the store's load action.
+
+The local retry counter has been removed; Try again calls the store's load action.
+
+### Selector Stability
+
+A selector returning a new object on every call can cause a render loop.
+
+This was reproduced on the Stats screen by combining books and status in an object without useShallow.
+
+The Stats screen uses useShallow to reuse the previous result when the selected books and status have not changed.
+
+Other screens use separate selectors for individual values.
+
+### Data Flow
+
+1. The root layout calls the store's load action.
+2. The store fetches books from the fake API.
+3. Screens select the shared data they need.
+4. Create, edit and delete controls call store actions.
+5. Each action awaits the API before updating the shared collection.
+6. Screens subscribed to changed values update automatically.
+
+The fake API manages its own in-memory collection. The Zustand store updates its array immutably.
 
 ## Navigation Structure
 
@@ -167,15 +211,15 @@ Main addresses:
 
 ## Project Structure
 
-- `src/app/_layout.tsx` - Root Stack and modal registration.
+- `src/app/_layout.tsx` - Root Stack, modal registration and initial store loading.
 - `src/app/(tabs)/_layout.tsx` - Library and Stats tabs.
 - `src/app/(tabs)/(library)/_layout.tsx` - Library Stack and header links.
-- `src/app/(tabs)/(library)/index.tsx` - List, filters, sorting and local deletion.
-- `src/app/(tabs)/(library)/book/[id].tsx` - Book details and Edit link.
+- `src/app/(tabs)/(library)/index.tsx` - List, filters, sorting, refresh and store-based deletion.
+- `src/app/(tabs)/(library)/book/[id].tsx` - Shared book details and Edit link.
 - `src/app/(tabs)/stats/_layout.tsx` - Stats Stack.
-- `src/app/(tabs)/stats/index.tsx` - Reading statistics.
-- `src/app/new-book.tsx` - Create modal using BookForm.
-- `src/app/edit-book/[id].tsx` - Edit modal using BookForm.
+- `src/app/(tabs)/stats/index.tsx` - Statistics derived from the store.
+- `src/app/new-book.tsx` - Create modal using BookForm and the addBook action.
+- `src/app/edit-book/[id].tsx` - Edit modal using BookForm and the updateBook action.
 - `src/app/about.tsx` - App description.
 - `src/app/+not-found.tsx` - Unknown-address screen.
 - `src/components/BookCard.tsx` - Interactive book card.
@@ -185,10 +229,12 @@ Main addresses:
 - `src/components/EmptyState.tsx` - Empty-state messages.
 - `src/components/FilterChip.tsx` - Filter, sort and status buttons.
 - `src/components/shelf-screen.tsx` - Shared scrollable container.
+- `src/store/books-store.ts` - Shared collection, loading state and API actions.
+- `src/store/use-book.ts` - Selects one book from the store by ID.
 - `src/utils/validate-book.ts` - Form types and validation.
 - `src/types.ts` - Shared Book type.
 - `src/data/books.ts` - Initial sample collection.
-- `src/data/api.ts` - In-memory loading, lookup, creation and updates.
+- `src/data/api.ts` - Fake in-memory API for loading, lookup, creation, updates and deletion.
 - `src/constants/theme.ts` - Colours and design scales.
 - `src/hooks/use-theme.ts` - Theme selection.
 - `src/hooks/use-header-options.ts` - Shared header options.
@@ -214,15 +260,13 @@ Main addresses:
 
 ## Current Limitations
 
-- Created and edited books are stored only in memory.
+- Books are stored only in memory.
 - A full app reload restores the initial sample collection.
-- Deletion changes only the Library screen's local state.
-- Reloading the Library collection can restore locally deleted books.
-- Stats does not reflect the Library's local deletions.
+- Changes are not shared between separate app sessions or devices.
 - Sample dates and page counts are demonstration values.
 - Existing cover images require internet access.
 - New books currently have no cover image.
-- The bottom Add Book control remains a static preview; use Add in the header.
+- Reading dates use text input rather than a native date picker.
 - Accounts, persistent storage and device image selection are later milestones.
 
 ## Manual Checks
@@ -235,6 +279,7 @@ Main addresses:
 - Check filters, sorting, loading, errors and retry.
 - Pull down to refresh.
 - Long-press a book and check Cancel and Delete.
+- Refresh after deletion and check that the book does not return.
 - Open details and return to the list.
 - Switch tabs while details are open.
 - Open the longest book from Stats.
@@ -249,16 +294,33 @@ Main addresses:
 - Press Save with empty fields.
 - Check that spaces alone are rejected.
 - Check invalid page counts and correct them.
+- Check that comma decimal values are accepted.
+- Check invalid and future reading dates.
 - Check that errors disappear while correcting fields.
 - Keep the keyboard open and press Save once.
 - Scroll the form and check keyboard dismissal.
 - Save a new book and check that it appears first with All and Default selected.
 - Double-tap Save and check that only one book is created.
 - Open Edit and check the prefilled values.
-- Change the page count and save.
-- Check that details display the updated value.
+- Change the title and page count, then save.
+- Check that details and the navigation title update.
 - Check that Cancel does not submit changes.
 - Open `/edit-book/99` and check Book not found.
+
+### Shared Store
+
+- Check that initial store loading runs once at startup.
+- Switch tabs and check that loading does not run again.
+- Add a Finished book and check the updated Stats totals.
+- Edit its page count and check the updated page total.
+- Delete it and check that Stats updates without refreshing.
+- Delete all books and check zero totals and empty states.
+- Open `/book/1` directly and reload the page.
+- Open `/edit-book/1` directly and reload the page.
+- Check that valid direct links display data after loading.
+- Check that missing IDs display Book not found after loading.
+- Reproduce the combined-selector render loop temporarily.
+- Restore useShallow and check that Stats works again.
 
 The phone uses portrait orientation. Different widths are tested in the browser.
 
@@ -280,7 +342,15 @@ npm.cmd run lint
 
 ## Code Explanation
 
-- `useState` stores screen and form state.
+- `useBooksStore` selects shared data and actions.
+- `useBook` selects a book by ID.
+- `useShallow` stabilizes the combined Stats selector.
+- The root layout's `useEffect` starts initial loading.
+- Store actions await the fake API and update shared state.
+- Spread adds a book to a new array.
+- `map` replaces an edited book in a new array.
+- `filter` removes a deleted book from a new array.
+- `useState` stores local screen and form state.
 - `value` and `onChangeText` connect inputs to state.
 - `setField` updates one field while preserving the others.
 - `useRef` stores input references and prevents duplicate submissions.
@@ -290,9 +360,6 @@ npm.cmd run lint
 - `KeyboardAvoidingView` adjusts space above the keyboard.
 - `keyboardShouldPersistTaps="handled"` allows button presses while the keyboard is open.
 - `BookForm` receives initialValues, submitLabel and onSubmit.
-- `saveBook` creates an item; `updateBook` changes an existing item.
-- `useFocusEffect` reloads data when a screen receives focus.
-- `useCallback` keeps the focus callback stable between renders.
 - `filter`, `reduce` and `sort` derive displayed data.
 - `useWindowDimensions` selects the column count.
 - `useSyncExternalStore` keeps the initial web layout consistent.
@@ -312,7 +379,7 @@ npm.cmd run lint
 - [x] Empty, loading and error states
 - [x] Retry and pull-to-refresh
 - [x] Reading-status filters
-- [x] Local deletion with confirmation
+- [x] Deletion with confirmation through the shared store
 - [x] Sorting by date added and page count
 - [x] Dynamic list-to-detail navigation
 - [x] About screen
@@ -326,7 +393,10 @@ npm.cmd run lint
 - [x] Add and edit books with validation
 - [x] Keyboard handling and Next navigation
 - [x] Duplicate-submit protection
-- [ ] Shared state with Context or Zustand
+- [x] Shared state with Zustand
+- [x] Store actions for loading, refreshing, creating, editing and deleting
+- [x] Shared book selection by ID
+- [x] Stable combined selector with useShallow
 - [ ] Local persistence
 - [ ] Supabase login and book storage
 - [ ] Select cover images from the device
