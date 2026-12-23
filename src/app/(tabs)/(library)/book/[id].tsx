@@ -5,10 +5,12 @@ import {
   useRouter,
 } from 'expo-router';
 import {
+  ActivityIndicator,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
+  View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -16,6 +18,7 @@ import BookDetails from '@/components/BookDetails';
 import EmptyState from '@/components/EmptyState';
 import { FontSize, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useBooksStore } from '@/store/books-store';
 import { useBook } from '@/store/use-book';
 
 export default function BookDetailsScreen() {
@@ -25,6 +28,7 @@ export default function BookDetailsScreen() {
   const insets = useSafeAreaInsets();
 
   const book = useBook(id);
+  const hydrated = useBooksStore((state) => state.hydrated);
 
   function backToList() {
     if (router.canGoBack()) {
@@ -38,26 +42,29 @@ export default function BookDetailsScreen() {
     <>
       <Stack.Screen
         options={{
-          title: book?.title ?? 'Book not found',
-          headerRight: book
-            ? () => (
-                <Link
-                  href={{
-                    pathname: '/edit-book/[id]',
-                    params: { id: book.id },
-                  }}
-                  style={{
-                    color: theme.primary,
-                    fontSize: FontSize.body,
-                    fontWeight: '600',
-                    paddingHorizontal: Spacing.md,
-                    paddingVertical: Spacing.sm,
-                  }}
-                >
-                  Edit
-                </Link>
-              )
-            : undefined,
+          title: !hydrated
+            ? 'Loading...'
+            : book?.title ?? 'Book not found',
+          headerRight:
+            hydrated && book
+              ? () => (
+                  <Link
+                    href={{
+                      pathname: '/edit-book/[id]',
+                      params: { id: book.id },
+                    }}
+                    style={{
+                      color: theme.primary,
+                      fontSize: FontSize.body,
+                      fontWeight: '600',
+                      paddingHorizontal: Spacing.md,
+                      paddingVertical: Spacing.sm,
+                    }}
+                  >
+                    Edit
+                  </Link>
+                )
+              : undefined,
         }}
       />
 
@@ -72,33 +79,53 @@ export default function BookDetailsScreen() {
           },
         ]}
       >
-        {book ? (
-          <BookDetails book={book} />
-        ) : (
-          <EmptyState
-            title="Book not found"
-            message="There is no book with this ID."
-          />
-        )}
+        {!hydrated ? (
+          <View style={styles.loading}>
+            <ActivityIndicator
+              size="large"
+              color={theme.primary}
+            />
 
-        <Pressable
-          onPress={backToList}
-          accessibilityRole="button"
-          style={({ pressed }) => [
-            styles.button,
-            { backgroundColor: theme.primary },
-            pressed && styles.pressed,
-          ]}
-        >
-          <Text
-            style={[
-              styles.buttonText,
-              { color: theme.onPrimary },
-            ]}
-          >
-            Back to the list
-          </Text>
-        </Pressable>
+            <Text
+              style={[
+                styles.loadingText,
+                { color: theme.muted },
+              ]}
+            >
+              Loading saved book...
+            </Text>
+          </View>
+        ) : (
+          <>
+            {book ? (
+              <BookDetails book={book} />
+            ) : (
+              <EmptyState
+                title="Book not found"
+                message="There is no book with this ID."
+              />
+            )}
+
+            <Pressable
+              onPress={backToList}
+              accessibilityRole="button"
+              style={({ pressed }) => [
+                styles.button,
+                { backgroundColor: theme.primary },
+                pressed && styles.pressed,
+              ]}
+            >
+              <Text
+                style={[
+                  styles.buttonText,
+                  { color: theme.onPrimary },
+                ]}
+              >
+                Back to the list
+              </Text>
+            </Pressable>
+          </>
+        )}
       </ScrollView>
     </>
   );
@@ -109,6 +136,16 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     paddingTop: Spacing.md,
     gap: Spacing.lg,
+  },
+  loading: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.md,
+  },
+  loadingText: {
+    fontSize: FontSize.body,
+    textAlign: 'center',
   },
   button: {
     width: '100%',

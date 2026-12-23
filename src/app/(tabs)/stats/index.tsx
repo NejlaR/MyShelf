@@ -1,5 +1,10 @@
 import { Link } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 
 import EmptyState from '@/components/EmptyState';
 import { ShelfScreen } from '@/components/shelf-screen';
@@ -9,7 +14,26 @@ import { useBooksStore } from '@/store/books-store';
 
 export default function StatsScreen() {
   const theme = useTheme();
+
   const books = useBooksStore((state) => state.books);
+  const hydrated = useBooksStore((state) => state.hydrated);
+
+  if (!hydrated) {
+    return (
+      <ShelfScreen>
+        <View style={styles.loading}>
+          <ActivityIndicator
+            size="large"
+            color={theme.primary}
+          />
+
+          <Text style={[styles.label, { color: theme.muted }]}>
+            Loading saved books...
+          </Text>
+        </View>
+      </ShelfScreen>
+    );
+  }
 
   const reading = books.filter(
     (book) => book.status === 'Currently Reading'
@@ -176,5 +200,10 @@ const styles = StyleSheet.create({
   },
   empty: {
     marginTop: Spacing.lg,
+  },
+  loading: {
+    alignItems: 'center',
+    gap: Spacing.md,
+    paddingVertical: Spacing.lg,
   },
 });

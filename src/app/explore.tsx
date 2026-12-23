@@ -1,8 +1,14 @@
-import { ActivityIndicator } from 'react-native';
+import {
+  ActivityIndicator,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 
 import BookDetails from '@/components/BookDetails';
 import EmptyState from '@/components/EmptyState';
 import { ShelfScreen } from '@/components/shelf-screen';
+import { FontSize, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useBooksStore } from '@/store/books-store';
 
@@ -10,21 +16,23 @@ export default function ExploreScreen() {
   const theme = useTheme();
 
   const book = useBooksStore((state) => state.books[0]);
-  const status = useBooksStore((state) => state.status);
-  const error = useBooksStore((state) => state.error);
+  const hydrated = useBooksStore((state) => state.hydrated);
 
   return (
     <ShelfScreen>
-      {status === 'idle' || status === 'loading' ? (
-        <ActivityIndicator
-          size="large"
-          color={theme.primary}
-        />
-      ) : status === 'error' ? (
-        <EmptyState
-          title="Could not load books"
-          message={error || 'Please try again from the Library.'}
-        />
+      {!hydrated ? (
+        <View style={styles.loading}>
+          <ActivityIndicator
+            size="large"
+            color={theme.primary}
+          />
+
+          <Text
+            style={[styles.loadingText, { color: theme.muted }]}
+          >
+            Loading saved books...
+          </Text>
+        </View>
       ) : book ? (
         <BookDetails book={book} />
       ) : (
@@ -36,3 +44,15 @@ export default function ExploreScreen() {
     </ShelfScreen>
   );
 }
+
+const styles = StyleSheet.create({
+  loading: {
+    alignItems: 'center',
+    gap: Spacing.md,
+    paddingVertical: Spacing.lg,
+  },
+  loadingText: {
+    fontSize: FontSize.body,
+    textAlign: 'center',
+  },
+});

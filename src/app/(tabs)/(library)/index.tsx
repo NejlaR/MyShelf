@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useState, useSyncExternalStore } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   FlatList,
   Pressable,
@@ -49,13 +50,14 @@ export default function MyShelfScreen() {
   const { width } = useWindowDimensions();
 
   const books = useBooksStore((state) => state.books);
+  const hydrated = useBooksStore((state) => state.hydrated);
   const deleteBook = useBooksStore((state) => state.deleteBook);
 
   const [contentWidth, setContentWidth] = useState(0);
   const [filter, setFilter] = useState<Filter>('All');
   const [sortOrder, setSortOrder] = useState<SortOrder>('Default');
 
-  const hydrated = useSyncExternalStore(
+  const webReady = useSyncExternalStore(
     subscribe,
     clientSnapshot,
     serverSnapshot
@@ -85,7 +87,7 @@ export default function MyShelfScreen() {
     );
   }
 
-  const screenWidth = hydrated ? width : 360;
+  const screenWidth = webReady ? width : 360;
   const columns =
     screenWidth >= 900 ? 3 : screenWidth >= 600 ? 2 : 1;
 
@@ -125,6 +127,28 @@ export default function MyShelfScreen() {
     );
   } else if (sortOrder === 'Longest') {
     visibleBooks.sort((a, b) => b.pages - a.pages);
+  }
+
+  if (!hydrated) {
+    return (
+      <SafeAreaView
+        style={[
+          styles.loadingScreen,
+          { backgroundColor: theme.background },
+        ]}
+      >
+        <ActivityIndicator
+          size="large"
+          color={theme.primary}
+        />
+
+        <Text
+          style={[styles.loadingText, { color: theme.muted }]}
+        >
+          Loading saved books...
+        </Text>
+      </SafeAreaView>
+    );
   }
 
   return (
@@ -287,6 +311,16 @@ export default function MyShelfScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
+  loadingScreen: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.md,
+  },
+  loadingText: {
+    fontSize: FontSize.body,
+    textAlign: 'center',
+  },
   content: {
     flexGrow: 1,
     paddingHorizontal: Spacing.md,

@@ -17,8 +17,7 @@ type NewBook = Pick<
 
 type BooksState = {
   books: Book[];
-  status: 'idle' | 'loading' | 'error' | 'ready';
-  error: string;
+  hydrated: boolean;
   addBook: (values: NewBook) => Promise<Book>;
   updateBook: (id: string, values: NewBook) => Promise<Book>;
   deleteBook: (id: string) => Promise<void>;
@@ -38,10 +37,13 @@ export const useBooksStore = create<BooksState>()(
   persist(
     (set, get) => ({
       books: sampleBooks.map((book) => ({ ...book })),
-      status: 'ready',
-      error: '',
+      hydrated: false,
 
       addBook: async (values) => {
+        if (!get().hydrated) {
+          throw new Error('Please wait for books to load.');
+        }
+
         let id = String(Date.now());
 
         while (get().books.some((book) => book.id === id)) {
@@ -63,6 +65,10 @@ export const useBooksStore = create<BooksState>()(
       },
 
       updateBook: async (id, values) => {
+        if (!get().hydrated) {
+          throw new Error('Please wait for books to load.');
+        }
+
         const existing = get().books.find(
           (book) => book.id === id
         );
@@ -86,6 +92,10 @@ export const useBooksStore = create<BooksState>()(
       },
 
       deleteBook: async (id) => {
+        if (!get().hydrated) {
+          throw new Error('Please wait for books to load.');
+        }
+
         if (!get().books.some((book) => book.id === id)) {
           throw new Error('Book not found.');
         }
@@ -102,6 +112,14 @@ export const useBooksStore = create<BooksState>()(
         books: state.books,
       }),
       version: 1,
+      onRehydrateStorage: () => (_state, error) => {
+        if (error) {
+          console.error('Could not restore saved books:', error);
+          return;
+        }
+
+        useBooksStore.setState({ hydrated: true });
+      },
     }
   )
 );

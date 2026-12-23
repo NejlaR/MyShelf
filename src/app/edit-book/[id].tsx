@@ -4,7 +4,13 @@ import {
   useRouter,
 } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 
 import BookForm from '@/components/BookForm';
 import EmptyState from '@/components/EmptyState';
@@ -34,6 +40,7 @@ export default function EditBookScreen() {
   const theme = useTheme();
 
   const book = useBook(id);
+  const hydrated = useBooksStore((state) => state.hydrated);
   const updateBook = useBooksStore((state) => state.updateBook);
 
   const savingRef = useRef(false);
@@ -86,7 +93,11 @@ export default function EditBookScreen() {
     <>
       <Stack.Screen
         options={{
-          title: book ? 'Edit Book' : 'Book not found',
+          title: !hydrated
+            ? 'Loading...'
+            : book
+              ? 'Edit Book'
+              : 'Book not found',
           gestureEnabled: !saving,
           headerLeft: () => (
             <Pressable
@@ -108,7 +119,25 @@ export default function EditBookScreen() {
         }}
       />
 
-      {book ? (
+      {!hydrated ? (
+        <ShelfScreen>
+          <View style={styles.loading}>
+            <ActivityIndicator
+              size="large"
+              color={theme.primary}
+            />
+
+            <Text
+              style={[
+                styles.loadingText,
+                { color: theme.muted },
+              ]}
+            >
+              Loading saved book...
+            </Text>
+          </View>
+        </ShelfScreen>
+      ) : book ? (
         <BookForm
           key={book.id}
           initialValues={toFormValues(book)}
@@ -135,5 +164,14 @@ const styles = StyleSheet.create({
   cancelText: {
     fontSize: FontSize.body,
     fontWeight: '600',
+  },
+  loading: {
+    alignItems: 'center',
+    gap: Spacing.md,
+    paddingVertical: Spacing.lg,
+  },
+  loadingText: {
+    fontSize: FontSize.body,
+    textAlign: 'center',
   },
 });
