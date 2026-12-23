@@ -184,6 +184,33 @@ Other screens use separate selectors for individual values.
 
 The fake API manages its own in-memory collection. The Zustand store updates its array immutably.
 
+## Week 11 - Save Data on the Device
+
+### Saved on the device
+
+The app will save the book collection, including each book's ID,
+title, author, reading status, page count, description, cover URL,
+date added and optional reading date.
+
+Creating, editing and deleting books will update the saved collection.
+
+The following state will not be saved:
+
+| State | Reason |
+| --- | --- |
+| Summary statistics and longest book | Derived from the book collection |
+| Filtered and sorted lists | Derived from books and current controls |
+| Selected book | Selected from the collection by route ID |
+| Reading-status filter and sort order | Temporary controls for the Library screen |
+| Form values and validation visibility | Temporary state for the current form |
+| Validation messages | Derived from current form values |
+| Loading, refreshing, saving and hydration flags | Describe the current session |
+| Loading and saving errors | Temporary feedback |
+| Layout measurements and web hydration checks | Depend on the current screen and environment |
+| Splash animation and collapsible visibility | Temporary interface state |
+
+Only book data will be persisted. Store actions will not be saved.
+
 ## Navigation Structure
 
 ```text
