@@ -186,6 +186,20 @@ The fake API manages its own in-memory collection. The Zustand store updates its
 
 ## Week 11 - Save Data on the Device
 
+### Restart Test
+
+Tested on a phone using Expo Go:
+
+- Added a new book.
+- Edited another book's title.
+- Deleted a third book.
+- Completely closed Expo Go from recent apps.
+- Reopened Expo Go and the same project.
+
+All three changes remained after restarting.
+Stats showed the same totals before and after the restart:
+5 books, 1 currently reading, 3 finished and 1178 pages.
+
 ### Saved on the device
 
 The app will save the book collection, including each book's ID,
