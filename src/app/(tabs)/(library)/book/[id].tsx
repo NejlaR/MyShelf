@@ -5,12 +5,10 @@ import {
   useRouter,
 } from 'expo-router';
 import {
-  ActivityIndicator,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
-  View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -18,7 +16,6 @@ import BookDetails from '@/components/BookDetails';
 import EmptyState from '@/components/EmptyState';
 import { FontSize, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { useBooksStore } from '@/store/books-store';
 import { useBook } from '@/store/use-book';
 
 export default function BookDetailsScreen() {
@@ -28,11 +25,6 @@ export default function BookDetailsScreen() {
   const insets = useSafeAreaInsets();
 
   const book = useBook(id);
-  const status = useBooksStore((state) => state.status);
-  const error = useBooksStore((state) => state.error);
-  const load = useBooksStore((state) => state.load);
-
-  const loading = status === 'idle' || status === 'loading';
 
   function backToList() {
     if (router.canGoBack()) {
@@ -42,37 +34,30 @@ export default function BookDetailsScreen() {
     }
   }
 
-  const title = loading
-    ? 'Loading...'
-    : status === 'error'
-      ? 'Could not load book'
-      : book?.title ?? 'Book not found';
-
   return (
     <>
       <Stack.Screen
         options={{
-          title,
-          headerRight:
-            status === 'ready' && book
-              ? () => (
-                  <Link
-                    href={{
-                      pathname: '/edit-book/[id]',
-                      params: { id: book.id },
-                    }}
-                    style={{
-                      color: theme.primary,
-                      fontSize: FontSize.body,
-                      fontWeight: '600',
-                      paddingHorizontal: Spacing.md,
-                      paddingVertical: Spacing.sm,
-                    }}
-                  >
-                    Edit
-                  </Link>
-                )
-              : undefined,
+          title: book?.title ?? 'Book not found',
+          headerRight: book
+            ? () => (
+                <Link
+                  href={{
+                    pathname: '/edit-book/[id]',
+                    params: { id: book.id },
+                  }}
+                  style={{
+                    color: theme.primary,
+                    fontSize: FontSize.body,
+                    fontWeight: '600',
+                    paddingHorizontal: Spacing.md,
+                    paddingVertical: Spacing.sm,
+                  }}
+                >
+                  Edit
+                </Link>
+              )
+            : undefined,
         }}
       />
 
@@ -87,45 +72,7 @@ export default function BookDetailsScreen() {
           },
         ]}
       >
-        {loading ? (
-          <View style={styles.stateBox}>
-            <ActivityIndicator
-              size="large"
-              color={theme.primary}
-            />
-
-            <Text
-              style={[styles.message, { color: theme.muted }]}
-            >
-              Loading book...
-            </Text>
-          </View>
-        ) : status === 'error' ? (
-          <View style={styles.stateBox}>
-            <EmptyState
-              title="Could not load book"
-              message={error || 'Please try again.'}
-            />
-
-            <Pressable
-              onPress={() => void load()}
-              accessibilityRole="button"
-              style={[
-                styles.button,
-                { backgroundColor: theme.primary },
-              ]}
-            >
-              <Text
-                style={[
-                  styles.buttonText,
-                  { color: theme.onPrimary },
-                ]}
-              >
-                Try again
-              </Text>
-            </Pressable>
-          </View>
-        ) : book ? (
+        {book ? (
           <BookDetails book={book} />
         ) : (
           <EmptyState
@@ -162,15 +109,6 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     paddingTop: Spacing.md,
     gap: Spacing.lg,
-  },
-  stateBox: {
-    alignItems: 'center',
-    gap: Spacing.md,
-    paddingVertical: Spacing.lg,
-  },
-  message: {
-    fontSize: FontSize.body,
-    textAlign: 'center',
   },
   button: {
     width: '100%',

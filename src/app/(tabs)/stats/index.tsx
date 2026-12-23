@@ -1,12 +1,5 @@
 import { Link } from 'expo-router';
-import {
-  ActivityIndicator,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
-import { useShallow } from 'zustand/react/shallow';
+import { StyleSheet, Text, View } from 'react-native';
 
 import EmptyState from '@/components/EmptyState';
 import { ShelfScreen } from '@/components/shelf-screen';
@@ -16,64 +9,7 @@ import { useBooksStore } from '@/store/books-store';
 
 export default function StatsScreen() {
   const theme = useTheme();
-
-  const { books, status } = useBooksStore(
-    useShallow((state) => ({
-      books: state.books,
-      status: state.status,
-    }))
-  );
-
-  const error = useBooksStore((state) => state.error);
-  const load = useBooksStore((state) => state.load);
-
-  if (status === 'idle' || status === 'loading') {
-    return (
-      <ShelfScreen>
-        <View style={styles.stateBox}>
-          <ActivityIndicator
-            size="large"
-            color={theme.primary}
-          />
-
-          <Text style={[styles.label, { color: theme.muted }]}>
-            Loading statistics...
-          </Text>
-        </View>
-      </ShelfScreen>
-    );
-  }
-
-  if (status === 'error') {
-    return (
-      <ShelfScreen>
-        <View style={styles.stateBox}>
-          <EmptyState
-            title="Could not load statistics"
-            message={error || 'Please try again.'}
-          />
-
-          <Pressable
-            onPress={() => void load()}
-            accessibilityRole="button"
-            style={[
-              styles.button,
-              { backgroundColor: theme.primary },
-            ]}
-          >
-            <Text
-              style={[
-                styles.buttonText,
-                { color: theme.onPrimary },
-              ]}
-            >
-              Try again
-            </Text>
-          </Pressable>
-        </View>
-      </ShelfScreen>
-    );
-  }
+  const books = useBooksStore((state) => state.books);
 
   const reading = books.filter(
     (book) => book.status === 'Currently Reading'
@@ -238,21 +174,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     paddingVertical: Spacing.sm,
   },
-  stateBox: {
-    alignItems: 'center',
-    gap: Spacing.md,
-    paddingVertical: Spacing.lg,
-  },
   empty: {
     marginTop: Spacing.lg,
-  },
-  button: {
-    padding: Spacing.md,
-    borderRadius: Radius.md,
-  },
-  buttonText: {
-    fontSize: FontSize.body,
-    fontWeight: '600',
-    textAlign: 'center',
   },
 });

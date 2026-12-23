@@ -21,13 +21,11 @@ import {
 } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import { useHeaderOptions } from '@/hooks/use-header-options';
 import { useTheme } from '@/hooks/use-theme';
-import { useBooksStore } from '@/store/books-store';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -39,14 +37,9 @@ export default function RootLayout() {
   const colorScheme = useColorScheme();
   const theme = useTheme();
   const headerOptions = useHeaderOptions();
-  const load = useBooksStore((state) => state.load);
 
   const isDark = colorScheme === 'dark';
   const baseTheme = isDark ? DarkTheme : DefaultTheme;
-
-  useEffect(() => {
-    void load();
-  }, [load]);
 
   const navigationTheme = {
     ...baseTheme,
@@ -70,10 +63,10 @@ export default function RootLayout() {
         <Stack.Screen
           name="(tabs)"
           options={{
-          headerShown: false,
-          title: 'MyShelf',
-      }}
-/>
+            headerShown: false,
+            title: 'MyShelf',
+          }}
+        />
 
         <Stack.Screen
           name="about"

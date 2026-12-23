@@ -1,7 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useState, useSyncExternalStore } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   FlatList,
   Pressable,
@@ -50,13 +49,8 @@ export default function MyShelfScreen() {
   const { width } = useWindowDimensions();
 
   const books = useBooksStore((state) => state.books);
-  const status = useBooksStore((state) => state.status);
-  const error = useBooksStore((state) => state.error);
-  const load = useBooksStore((state) => state.load);
-  const refreshBooks = useBooksStore((state) => state.refresh);
   const deleteBook = useBooksStore((state) => state.deleteBook);
 
-  const [refreshing, setRefreshing] = useState(false);
   const [contentWidth, setContentWidth] = useState(0);
   const [filter, setFilter] = useState<Filter>('All');
   const [sortOrder, setSortOrder] = useState<SortOrder>('Default');
@@ -66,20 +60,6 @@ export default function MyShelfScreen() {
     clientSnapshot,
     serverSnapshot
   );
-
-  async function refresh() {
-    if (refreshing || status !== 'ready') {
-      return;
-    }
-
-    setRefreshing(true);
-
-    try {
-      await refreshBooks();
-    } finally {
-      setRefreshing(false);
-    }
-  }
 
   function confirmDelete(book: Book) {
     Alert.alert(
@@ -147,8 +127,6 @@ export default function MyShelfScreen() {
     visibleBooks.sort((a, b) => b.pages - a.pages);
   }
 
-  const loading = status === 'idle' || status === 'loading';
-
   return (
     <SafeAreaView
       edges={['top', 'left', 'right']}
@@ -160,9 +138,7 @@ export default function MyShelfScreen() {
       <FlatList
         key={columns}
         style={styles.screen}
-        data={status === 'ready' ? visibleBooks : []}
-        refreshing={refreshing}
-        onRefresh={refresh}
+        data={visibleBooks}
         numColumns={columns}
         columnWrapperStyle={
           columns > 1 ? styles.row : undefined
@@ -266,101 +242,42 @@ export default function MyShelfScreen() {
                 />
               ))}
             </View>
-
-            {status === 'ready' && error !== '' && (
-              <Text
-                style={[styles.notice, { color: theme.text }]}
-              >
-                {error}
-              </Text>
-            )}
           </View>
         }
         ListHeaderComponentStyle={styles.header}
         ListEmptyComponent={
-          <View style={styles.empty}>
-            {loading ? (
-              <View style={styles.stateBox}>
-                <ActivityIndicator
-                  size="large"
-                  color={theme.primary}
-                />
-
-                <Text
-                  style={[
-                    styles.message,
-                    { color: theme.muted },
-                  ]}
-                >
-                  Loading books...
-                </Text>
-              </View>
-            ) : status === 'error' ? (
-              <View style={styles.stateBox}>
-                <Text
-                  style={[
-                    styles.errorTitle,
-                    { color: theme.text },
-                  ]}
-                >
-                  {error}
-                </Text>
-
-                <Pressable
-                  onPress={() => void load()}
-                  accessibilityRole="button"
-                  style={[
-                    styles.button,
-                    { backgroundColor: theme.primary },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.buttonText,
-                      { color: theme.onPrimary },
-                    ]}
-                  >
-                    Try again
-                  </Text>
-                </Pressable>
-              </View>
-            ) : (
-              <EmptyState
-                title={
-                  books.length === 0
-                    ? 'No books yet'
-                    : `No books with status "${filter}"`
-                }
-                message={
-                  books.length === 0
-                    ? 'Your books will appear here.'
-                    : 'Choose another reading status.'
-                }
-              />
-            )}
-          </View>
+          <EmptyState
+            title={
+              books.length === 0
+                ? 'No books yet'
+                : `No books with status "${filter}"`
+            }
+            message={
+              books.length === 0
+                ? 'Your books will appear here.'
+                : 'Choose another reading status.'
+            }
+          />
         }
         ListFooterComponent={
-          status === 'ready' ? (
-            <Pressable
-              onPress={() => router.push('/new-book')}
-              accessibilityRole="button"
-              style={({ pressed }) => [
-                styles.button,
-                { backgroundColor: theme.primary },
-                pressed && styles.pressed,
+          <Pressable
+            onPress={() => router.push('/new-book')}
+            accessibilityRole="button"
+            style={({ pressed }) => [
+              styles.button,
+              { backgroundColor: theme.primary },
+              pressed && styles.pressed,
+            ]}
+          >
+            <Text
+              style={[
+                styles.buttonText,
+                { color: theme.onPrimary },
               ]}
             >
-              <Text
-                style={[
-                  styles.buttonText,
-                  { color: theme.onPrimary },
-                ]}
-              >
-                + Add Book
-              </Text>
-            </Pressable>
-          ) : undefined
+              + Add Book
+            </Text>
+          </Pressable>
         }
         ListFooterComponentStyle={styles.footer}
       />
@@ -369,36 +286,16 @@ export default function MyShelfScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-  },
+  screen: { flex: 1 },
   content: {
     flexGrow: 1,
     paddingHorizontal: Spacing.md,
     paddingTop: Spacing.lg,
   },
-  row: {
-    gap: Spacing.md,
-  },
-  header: {
-    marginBottom: Spacing.md,
-  },
-  footer: {
-    marginTop: Spacing.lg,
-  },
-  separator: {
-    height: Spacing.md,
-  },
-  empty: {
-    flex: 1,
-  },
-  stateBox: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing.md,
-    padding: Spacing.lg,
-  },
+  row: { gap: Spacing.md },
+  header: { marginBottom: Spacing.md },
+  footer: { marginTop: Spacing.lg },
+  separator: { height: Spacing.md },
   logo: {
     fontSize: FontSize.title,
     fontWeight: '700',
@@ -439,19 +336,6 @@ const styles = StyleSheet.create({
   label: {
     fontSize: FontSize.small,
     textAlign: 'center',
-  },
-  message: {
-    fontSize: FontSize.body,
-    textAlign: 'center',
-  },
-  errorTitle: {
-    fontSize: FontSize.title,
-    fontWeight: '700',
-    textAlign: 'center',
-  },
-  notice: {
-    fontSize: FontSize.body,
-    marginTop: Spacing.md,
   },
   button: {
     padding: Spacing.md,
